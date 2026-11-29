@@ -254,7 +254,7 @@ function dayEvents(d){
       if(ed===d&&ed!==sd) ev.push({it,kind:'out',time:tPart(it.end)});
     } else {
       if(sd===d) ev.push({it,kind:'go',time:tPart(it.start)});
-      else if(ed===d) ev.push({it,kind:'arrive',time:tPart(it.end)});
+      else if(ed===d&&it.type!=='note') ev.push({it,kind:'arrive',time:tPart(it.end)});
     }
   }
   const key=e=>e.kind==='stay'?'98':(e.time||'97');
@@ -420,10 +420,15 @@ function svgRouteMap(){
     const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18, my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
     used.add(seq[k].i); paths+=`<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}" stroke="${DAY_COLORS[seq[k].i%DAY_COLORS.length]}" />`; }
   const nights={}; for(const d of days){const h=sleepingAt(d); const m=h&&cityOf(h.city||h.title); if(m){nights[m.key]=nights[m.key]||{ll:m.ll,n:0,name:h.city||m.key};nights[m.key].n++;}}
-  const seen=new Set(); let dots='';
+  const AIRPORTS=new Set(['pvg','hkg','narita','haneda','kansai','kix','incheon']);
+  const seen=new Set(), placed=[]; let dots='';
   for(const p of seq){ if(seen.has(p.key)) continue; seen.add(p.key); const [x,y]=P(p.ll); const nt=nights[p.key];
-    dots+=`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nt?7:4.5}" class="dot${nt?' night':''}"/>${nt?`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" class="nn">${nt.n}</text>`:''}
-      <text x="${(x+10).toFixed(1)}" y="${(y-8).toFixed(1)}" class="lbl">${esc(p.key.replace(/\b\w/g,c=>c.toUpperCase()))}</text></g>`; }
+    const isAp=AIRPORTS.has(p.key)&&!nt; let lx=x+10, ly=y-8, anchor='start';
+    for(const q of placed){ if(Math.abs(q[1]-ly)<14&&Math.abs(q[0]-lx)<70){ ly=y+18; } }
+    for(const q of placed){ if(Math.abs(q[1]-ly)<14&&Math.abs(q[0]-lx)<70){ lx=x-10; ly=y+4; anchor='end'; } }
+    if(!isAp) placed.push([lx,ly]);
+    dots+=`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nt?7:(AIRPORTS.has(p.key)?3:4.5)}" class="dot${nt?' night':''}"/>${nt?`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" class="nn">${nt.n}</text>`:''}
+      ${isAp?'':`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" class="lbl">${esc(p.key.replace(/\b\w/g,c=>c.toUpperCase()))}</text>`}</g>`; }
   const legend=days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>D${i+1}</span>`).join('');
   return `<div class="card mapcard"><svg viewBox="-10 -10 ${W+60} ${H+20}" role="img" aria-label="Route map">
     <defs><filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
