@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b2302a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trip">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Trip Book</title>
+<style>
+/* No web fonts on purpose: Google Fonts is blocked in China. System fonts include CJK. */
+:root{
+  --bg:#f6f1e9; --paper:#fffdf8; --ink:#22201c; --muted:#6f685d; --line:#e4dccd;
+  --accent:#b2302a; --accent-ink:#fff7eb; --soft:#f1e6d6;
+  --cn:#c8372d; --hk:#7a4fa3; --kr:#2457a6; --jp:#1f4e5f; --au:#3f7d3a;
+  --ok:#2f7d4f; --warn:#a86a00; --shadow:0 1px 2px rgba(40,30,10,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#16140f; --paper:#201d17; --ink:#efe8db; --muted:#a59c8c; --line:#363127;
+    --accent:#e0574c; --accent-ink:#1a0d0a; --soft:#2b261e;
+    --cn:#ef6a5f; --hk:#b38ad8; --kr:#6f9be3; --jp:#6fb3c7; --au:#86c07e;
+    --ok:#6cc08d; --warn:#e3a640; --shadow:none; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans CJK SC",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);font-size:13px}
+main{padding:12px 16px 24px;max-width:720px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:20px;line-height:1}
+nav button.on{color:var(--accent);font-weight:600}
+h2{font-size:15px;margin:22px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+h2:first-child{margin-top:4px}
+.card{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 8px;box-shadow:var(--shadow)}
+.row{display:flex;gap:10px;align-items:flex-start}
+.grow{flex:1;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--muted);margin-right:4px}
+.tbc{background:transparent;border:1px dashed var(--warn);color:var(--warn)}
+.flag{font-size:12px;font-weight:600;padding:1px 7px;border-radius:99px;color:#fff}
+.c-CN{background:var(--cn)}.c-HK{background:var(--hk)}.c-KR{background:var(--kr)}.c-JP{background:var(--jp)}.c-AU{background:var(--au)}
+.item{display:flex;gap:10px;align-items:flex-start}
+.item .ic{font-size:20px;width:26px;text-align:center;flex:none}
+.item .tm{font-variant-numeric:tabular-nums;font-weight:600;width:44px;flex:none;padding-top:1px}
+.item .bd{flex:1;min-width:0;display:flex;flex-direction:column}
+.item .bd span{font-size:13px;color:var(--muted)}
+.item.stay{opacity:.8;border-style:dashed}
+.day{margin-bottom:6px}
+.dayhead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:10px 0 6px;text-align:left}
+.dayhead b{font-size:17px}
+.dayhead .n{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.today-mark{color:var(--accent);font-weight:700;font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 14px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--cn)}
+.btn.block{width:100%;margin-top:8px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;border:0;border-radius:99px;background:var(--accent);color:var(--accent-ink);padding:14px 18px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 12px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.amount{font-size:30px;font-weight:700;padding:8px 12px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
+.photos img,.photos .add{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}
+.photos .add{border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.local{font-size:24px;line-height:1.3;font-weight:600;word-break:break-word}
+.notice{border-left:3px solid var(--warn);padding:8px 12px;background:var(--soft);border-radius:8px;font-size:14px;margin:8px 0}
+dialog{border:0;padding:0;width:min(560px,100%);max-height:92vh;border-radius:18px 18px 0 0;margin:auto auto 0;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.sheet{padding:16px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;max-height:92vh}
+.sheet h3{margin:0 0 4px;font-size:20px}
+.viewer img{width:100%;border-radius:10px;display:block}
+.exp{display:flex;gap:10px;align-items:center}
+.exp .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.exp .amt small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.review-day{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.review-day .photos{grid-template-columns:repeat(2,1fr)}
+</style>
+</head>
+<body>
+<header><h1 id="hTitle">Trip Book</h1><p id="hSub"></p></header>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-tab="today"><span>☀︎</span>Today</button>
+  <button data-tab="plan"><span>🗓</span>Itinerary</button>
+  <button data-tab="spend"><span>¥</span>Spend</button>
+  <button data-tab="journal"><span>📷</span>Journal</button>
+  <button data-tab="more"><span>⋯</span>More</button>
+</nav>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<input type="file" id="filePick" accept="image/*" multiple hidden>
+<input type="file" id="backupPick" accept=".zip,application/zip" hidden>
+<input type="file" id="bookPick" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ---------- constants ---------- */
+const COUNTRIES = {
+  AU:{name:'Australia',cur:'AUD'}, CN:{name:'China',cur:'CNY'}, HK:{name:'Hong Kong',cur:'HKD'},
+  KR:{name:'Korea',cur:'KRW'}, JP:{name:'Japan',cur:'JPY'}
+};
+const CURS = {
+  AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
+};
+const TYPES = {
+  flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
+  transport:{icon:'🚌',name:'Transfer'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
+};
+const CATS = {food:'🍜 Food', transport:'🚇 Transport', stay:'🏨 Stay', shopping:'🛍 Shopping', activity:'🎟 Activities', other:'• Other'};
+const DEFAULT_SETTINGS = {
+  id:'settings', tripName:'2026 EOY Trip', start:'', end:'', travellers:'',
+  rates:{AUD:1, CNY:0.21, HKD:0.196, KRW:0.00108, JPY:0.0100}, ratesNote:'Approximate rates. Check and update them before you leave.',
+  seedVersion:0
+};
+
+/* ---------- tiny helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad = n=>String(n).padStart(2,'0');
+const ymd = d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = ()=>ymd(new Date());
+const parseYmd = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays = (s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d);};
+const fmtDay = s=>parseYmd(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+const fmtDayLong = s=>parseYmd(s).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dPart = dt=>dt?dt.slice(0,10):'';
+const tPart = dt=>dt&&dt.length>10?dt.slice(11,16):'';
+const daysBetween = (a,b)=>Math.round((parseYmd(b)-parseYmd(a))/86400000);
+function money(n,cur){
+  const c=CURS[cur]||{sym:cur+' ',dp:2};
+  const v=Number(n||0).toLocaleString('en-AU',{minimumFractionDigits:c.dp,maximumFractionDigits:c.dp});
+  return c.sym+v;
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- IndexedDB ---------- */
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('tripbook',1);
+    r.onupgradeneeded=()=>{const d=r.result;for(const s of ['items','expenses','days','photos','meta']) if(!d.objectStoreNames.contains(s)) d.createObjectStore(s,{keyPath:'id'});};
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+}
+const rq = r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+const store = (s,m='readonly')=>db.transaction(s,m).objectStore(s);
+const dbAll = s=>rq(store(s).getAll());
+const dbGet = (s,id)=>rq(store(s).get(id));
+const dbPut = (s,v)=>rq(store(s,'readwrite').put(v));
+const dbDel = (s,id)=>rq(store(s,'readwrite').delete(id));
+const dbClear = s=>rq(store(s,'readwrite').clear());
+
+/* ---------- state ---------- */
+const S = {items:[],expenses:[],days:{},photoMeta:[],settings:null,tab:'today',spendCur:null,spendCat:'food',openDays:{}};
+const urlCache = new Map();
+async function photoUrl(id,kind='thumb'){
+  const k=id+kind; if(urlCache.has(k)) return urlCache.get(k);
+  const p=await dbGet('photos',id); if(!p) return '';
+  const u=URL.createObjectURL(kind==='full'?p.blob:(p.thumb||p.blob)); urlCache.set(k,u); return u;
+}
+async function loadAll(){
+  S.items=await dbAll('items'); S.expenses=await dbAll('expenses');
+  S.days={}; for(const d of await dbAll('days')) S.days[d.id]=d;
+  S.settings=Object.assign({},DEFAULT_SETTINGS,await dbGet('meta','settings')||{});
+  S.settings.rates=Object.assign({},DEFAULT_SETTINGS.rates,S.settings.rates||{});
+  // photo metadata only (no blobs) for counting/grouping
+  S.photoMeta=[]; await new Promise(res=>{const c=store('photos').openCursor();c.onsuccess=()=>{const cur=c.result;if(!cur) return res();const v=cur.value;S.photoMeta.push({id:v.id,day:v.day,caption:v.caption||'',created:v.created,size:(v.blob?.size||0)+(v.thumb?.size||0)});cur.continue();};});
+}
+const saveSettings = ()=>dbPut('meta',S.settings);
+
+/* ---------- trip logic ---------- */
+function tripRange(){
+  let a=S.settings.start, b=S.settings.end;
+  if(!a||!b){
+    const ds=[];
+    for(const it of S.items){ if(it.start) ds.push(dPart(it.start)); if(it.end) ds.push(dPart(it.end)); }
+    for(const e of S.expenses) ds.push(e.date);
+    ds.sort(); a=a||ds[0]||todayStr(); b=b||ds[ds.length-1]||a;
+  }
+  if(b<a) b=a;
+  return [a,b];
+}
+function tripDays(){const [a,b]=tripRange();const out=[];for(let d=a;d<=b&&out.length<400;d=addDays(d,1)) out.push(d);return out;}
+function sleepingAt(d){return S.items.find(it=>it.type==='hotel'&&it.start&&dPart(it.start)<=d&&d<(dPart(it.end)||dPart(it.start)));}
+function dayEvents(d){
+  const ev=[];
+  for(const it of S.items){
+    if(!it.start) continue;
+    const sd=dPart(it.start), ed=dPart(it.end)||sd;
+    if(it.type==='hotel'){
+      if(sd===d) ev.push({it,kind:'in',time:tPart(it.start)});
+      else if(sd<d&&d<ed) ev.push({it,kind:'stay',time:''});
+      if(ed===d&&ed!==sd) ev.push({it,kind:'out',time:tPart(it.end)});
+    } else {
+      if(sd===d) ev.push({it,kind:'go',time:tPart(it.start)});
+      else if(ed===d) ev.push({it,kind:'arrive',time:tPart(it.end)});
+    }
+  }
+  const key=e=>e.kind==='stay'?'98':(e.time||'97');
+  return ev.sort((a,b)=>key(a).localeCompare(key(b)));
+}
+function dayCountry(d){
+  const h=sleepingAt(d); if(h&&h.country) return h.country;
+  const ev=dayEvents(d).filter(e=>e.it.country); if(ev.length) return ev[ev.length-1].it.country;
+  return null;
+}
+function dayCity(d){
+  const h=sleepingAt(d); if(h) return h.city||h.title;
+  const ev=dayEvents(d).filter(e=>e.it.city); return ev.length?ev[ev.length-1].it.city:'';
+}
+function curForDay(d){
+  for(let i=0;i<30;i++){const c=dayCountry(addDays(d,-i)); if(c) return COUNTRIES[c].cur;}
+  return 'AUD';
+}
+const toAUD = (amt,cur)=>Number(amt||0)*(S.settings.rates[cur]||0);
+const expAUD = e=>e.cur==='AUD'?e.amount:toAUD(e.amount,e.cur);
+
+/* ---------- render ---------- */
+function setHeader(){
+  const [a,b]=tripRange(); const t=todayStr();
+  $('#hTitle').textContent=S.settings.tripName||'Trip Book';
+  const n=daysBetween(a,b)+1; let sub=`${fmtDay(a)} – ${fmtDay(b)} · ${n} day${n===1?'':'s'}`;
+  if(t<a) sub+=` · ${daysBetween(t,a)} days to go`;
+  else if(t<=b) sub+=` · Day ${daysBetween(a,t)+1}`;
+  $('#hSub').textContent=sub;
+}
+function flagHtml(c){return c?`<span class="flag c-${c}">${esc(COUNTRIES[c]?.name||c)}</span>`:'';}
+function itemCard(e){
+  const it=e.it, ty=TYPES[it.type]||TYPES.note;
+  let label=it.title||ty.name;
+  if(it.type==='hotel') label=({in:'Check in · ',out:'Check out · ',stay:'Tonight · '}[e.kind]||'')+label;
+  else if(e.kind==='arrive') label='Arrive · '+label;
+  let time=e.time;
+  const sd=dPart(it.start), ed=dPart(it.end);
+  let span='';
+  if(e.kind==='go'&&it.end&&it.type!=='hotel') span=`${tPart(it.start)}–${tPart(it.end)}${ed&&ed!==sd?` (+${daysBetween(sd,ed)})`:''}`;
+  const route=(it.from||it.to)?`${esc(it.from||'?')} → ${esc(it.to||'?')}`:'';
+  const lines=[route, span&&`<span>${esc(span)}</span>`, it.ref&&`Ref ${esc(it.ref)}`].filter(Boolean);
+  return `<button class="card item${e.kind==='stay'?' stay':''}" data-act="item" data-id="${it.id}">
+    <span class="ic">${ty.icon}</span><span class="tm">${esc(time||'')}</span>
+    <span class="bd"><b>${esc(label)}</b>${lines.map(l=>l.startsWith('<span')?l:`<span>${l}</span>`).join('')}
+    ${it.confirmed===false?'<span><i class="pill tbc">to confirm</i></span>':''}</span></button>`;
+}
+let lastTab=null;
+function render(){
+  setHeader();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+  const v=$('#view');
+  v.innerHTML=({today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
+  hydratePhotos(v);
+  if(lastTab!==S.tab) window.scrollTo(0,0);
+  lastTab=S.tab;
+}
+async function hydratePhotos(root){
+  for(const img of root.querySelectorAll('img[data-pid]')){
+    img.src=await photoUrl(img.dataset.pid,img.dataset.kind||'thumb');
+  }
+}
+
+function vToday(){
+  const t=todayStr(), [a,b]=tripRange();
+  const d = t<a?a:(t>b?b:t);
+  let h='';
+  if(t<a) h+=`<div class="card"><div class="big">${daysBetween(t,a)} days to go</div><div class="muted">Showing day 1. Install this app on your home screen before you fly (More → How to install).</div></div>`;
+  else if(t>b) h+=`<div class="card"><div class="big">Welcome home</div><div class="muted">Open More → Trip review to relive it and export blog posts.</div></div>`;
+  const ev=dayEvents(d), hotel=sleepingAt(d), c=dayCountry(d);
+  h+=`<h2>${t>=a&&t<=b?'Today':'Day 1'} · ${esc(fmtDay(d))} ${flagHtml(c)}</h2>`;
+  h+=ev.length?ev.map(itemCard).join(''):`<div class="card muted">Nothing booked for this day.</div>`;
+  if(hotel){
+    h+=`<h2>Sleeping tonight</h2><button class="card" data-act="item" data-id="${hotel.id}">
+      <b>${esc(hotel.title)}</b>
+      ${hotel.addressLocal?`<div class="local">${esc(hotel.addressLocal)}</div>`:''}
+      ${hotel.address?`<div class="small muted">${esc(hotel.address)}</div>`:''}
+      <div class="small muted">Tap to show full screen for a taxi driver</div></button>`;
+  }
+  const next=S.items.filter(it=>it.start&&dPart(it.start)>d&&it.type!=='note').sort((x,y)=>x.start.localeCompare(y.start))[0];
+  if(next) h+=`<h2>Next up</h2>`+itemCard({it:next,kind:'go',time:fmtDay(dPart(next.start)).split(' ').slice(1).join(' ')});
+  const spent=S.expenses.filter(e=>e.date===d);
+  h+=`<h2>Spent this day</h2><div class="card"><div class="row"><div class="grow"><div class="big">${money(spent.reduce((s,e)=>s+expAUD(e),0),'AUD')}</div><div class="small muted">${spent.length} item${spent.length===1?'':'s'}</div></div>
+      <button class="btn primary" data-act="tab" data-tab="spend">+ Add</button></div></div>`;
+  return h;
+}
+
+function vPlan(){
+  const t=todayStr(); let h='';
+  const undated=S.items.filter(it=>!it.start);
+  if(undated.length){h+=`<h2>Needs dates</h2>`+undated.map(it=>itemCard({it,kind:'go',time:''})).join('');}
+  const days=tripDays();
+  days.forEach((d,i)=>{
+    const ev=dayEvents(d), c=dayCountry(d), city=dayCity(d);
+    const open=S.openDays[d]??true;
+    h+=`<section class="day"><button class="dayhead" data-act="toggle-day" data-day="${d}">
+      <span class="n">D${i+1}</span><b>${esc(fmtDay(d))}</b>${flagHtml(c)}<span class="muted small grow">${esc(city)}</span>
+      ${d===t?'<span class="today-mark">TODAY</span>':''}<span class="muted">${open?'▾':'▸'}</span></button>
+      ${open?(ev.length?ev.map(itemCard).join(''):'<div class="small muted" style="padding:0 0 8px 4px">Free day</div>'):''}</section>`;
+  });
+  h+=`<button class="fab" data-act="new-item">+ Booking</button>`;
+  return h;
+}
+
+function spendTotals(list){
+  const byCat={}, byCountry={}, byCur={}; let total=0;
+  for(const e of list){const a=expAUD(e); total+=a; byCat[e.cat]=(byCat[e.cat]||0)+a;
+    const c=dayCountry(e.date)||'?'; byCountry[c]=(byCountry[c]||0)+a; byCur[e.cur]=(byCur[e.cur]||0)+e.amount;}
+  return {total,byCat,byCountry,byCur};
+}
+function vSpend(){
+  const t=todayStr(), [a,b]=tripRange();
+  const d=(t>=a&&t<=b)?t:t; // record against the real date
+  const cur=S.spendCur||curForDay(d);
+  let h=`<h2>Add spending</h2><div class="card">
+    <input class="amount" id="expAmt" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="small muted" id="expConv" style="margin:4px 2px 8px">&nbsp;</div>
+    <div class="chips" id="curChips">${Object.keys(CURS).map(c=>`<button class="chip${c===cur?' on':''}" data-act="cur" data-cur="${c}">${c}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:8px">${Object.entries(CATS).map(([k,v])=>`<button class="chip${k===S.spendCat?' on':''}" data-act="cat" data-cat="${k}">${v}</button>`).join('')}</div>
+    <div class="grid2"><div><label>What</label><input id="expNote" placeholder="e.g. ramen at Ichiran"></div>
+    <div><label>Date</label><input id="expDate" type="date" value="${d}"></div></div>
+    ${S.settings.travellers?`<label>Paid by</label><select id="expWho"><option value="">—</option>${S.settings.travellers.split(',').map(s=>s.trim()).filter(Boolean).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}
+    <button class="btn primary block" data-act="add-exp">Save</button></div>`;
+  const tot=spendTotals(S.expenses);
+  h+=`<h2>Trip total</h2><div class="card"><div class="big">${money(tot.total,'AUD')}</div>
+    <div class="small muted">${Object.entries(tot.byCur).map(([c,v])=>money(v,c)).join(' · ')||'No spending yet'}</div>`;
+  const max=Math.max(1,...Object.values(tot.byCat));
+  for(const [k,v] of Object.entries(tot.byCat).sort((x,y)=>y[1]-x[1])) h+=`<div style="margin-top:8px"><div class="row small"><span class="grow">${CATS[k]||k}</span><b>${money(v,'AUD')}</b></div><div class="bar"><i style="width:${v/max*100}%"></i></div></div>`;
+  if(Object.keys(tot.byCountry).length>1) h+=`<div class="small muted" style="margin-top:10px">${Object.entries(tot.byCountry).map(([c,v])=>`${esc(COUNTRIES[c]?.name||'Other')} ${money(v,'AUD')}`).join(' · ')}</div>`;
+  h+=`</div>`;
+  const byDay={}; for(const e of S.expenses)(byDay[e.date]=byDay[e.date]||[]).push(e);
+  for(const day of Object.keys(byDay).sort().reverse()){
+    const list=byDay[day].sort((x,y)=>(y.created||0)-(x.created||0));
+    h+=`<h2>${esc(fmtDay(day))} · ${money(list.reduce((s,e)=>s+expAUD(e),0),'AUD')}</h2>`;
+    h+=list.map(e=>`<button class="card exp" data-act="exp" data-id="${e.id}"><span>${(CATS[e.cat]||'•').split(' ')[0]}</span>
+      <span class="grow">${esc(e.note||CATS[e.cat]?.slice(2)||'Expense')}${e.who?`<br><span class="small muted">${esc(e.who)}</span>`:''}</span>
+      <span class="amt">${money(e.amount,e.cur)}${e.cur!=='AUD'?`<small>${money(expAUD(e),'AUD')}</small>`:''}</span></button>`).join('');
+  }
+  return h;
+}
+
+function vJournal(){
+  const t=todayStr(); let h='';
+  const days=tripDays();
+  const order=days.includes(t)?[t,...days.filter(d=>d!==t)]:days;
+  for(const d of order){
+    const j=S.days[d]||{}, ph=S.photoMeta.filter(p=>p.day===d).sort((a,b)=>a.created-b.created);
+    h+=`<h2>${d===t?'Today · ':''}${esc(fmtDay(d))} ${flagHtml(dayCountry(d))} <span style="text-transform:none;letter-spacing:0">${esc(dayCity(d))}</span></h2>
+    <div class="card"><textarea data-act="journal" data-day="${d}" placeholder="What happened today? Food, people, funny moments…">${esc(j.text||'')}</textarea>
+    <div class="photos">${ph.map(p=>`<img data-pid="${p.id}" data-act="photo" data-id="${p.id}" alt="${esc(p.caption)}" loading="lazy">`).join('')}
+    <button class="add" data-act="add-photo" data-day="${d}" aria-label="Add photos">+</button></div></div>`;
+  }
+  return h;
+}
+
+function vMore(){
+  const s=S.settings;
+  const bytes=S.photoMeta.reduce((a,p)=>a+p.size,0);
+  return `<h2>Trip</h2><div class="card">
+    <label>Trip name</label><input data-set="tripName" value="${esc(s.tripName)}">
+    <div class="grid2"><div><label>First day</label><input type="date" data-set="start" value="${esc(s.start)}"></div>
+    <div><label>Last day</label><input type="date" data-set="end" value="${esc(s.end)}"></div></div>
+    <div class="small muted">Leave blank to work out from your bookings.</div>
+    <label>Travellers (comma separated)</label><input data-set="travellers" value="${esc(s.travellers)}" placeholder="Kevin, …"></div>
+  <h2>Exchange rates (AUD for 1 unit)</h2><div class="card">
+    ${['CNY','HKD','KRW','JPY'].map(c=>`<div class="row" style="align-items:center;margin-bottom:6px"><b style="width:52px">${c}</b><input data-rate="${c}" inputmode="decimal" value="${s.rates[c]}"><span class="small muted" style="width:120px;text-align:right">${money(100*(c==='KRW'?100:1)*s.rates[c],'AUD')} / ${c==='KRW'?'10,000':'100'}</span></div>`).join('')}
+    <div class="small muted">${esc(s.ratesNote)}</div></div>
+  <h2>After the trip</h2>
+  <button class="card" data-act="tab" data-tab="review"><b>📖 Trip review</b><div class="small muted">Every day with its plan, notes, photos and spending.</div></button>
+  <button class="card" data-act="blog"><b>✍️ Export blog drafts</b><div class="small muted">A .zip with one Markdown post per day plus the photos.</div></button>
+  <h2>Backup</h2>
+  <div class="card"><div class="small muted">Everything lives only on this phone (${(bytes/1048576).toFixed(1)} MB of photos). Make a backup every few days when you have wifi, and AirDrop it or save it to Files.</div>
+    <div class="btns" style="margin-top:8px"><button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from backup</button></div>
+    <div class="small muted" style="margin-top:6px">Last backup: ${s.lastBackup?esc(new Date(s.lastBackup).toLocaleString('en-AU')):'never'}</div></div>
+  <h2>Bookings</h2>
+  <button class="card" data-act="import-book"><b>📥 Import bookings file</b><div class="small muted">Open the bookings file Claude sends you (it ends in .json). Your own edits, spending and photos stay.</div></button>
+  <h2>How to install</h2><div class="card small">
+    <b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Always open it from the icon.<br>
+    <b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br>
+    Then turn on Aeroplane Mode and open it once to check it works offline.
+    <div id="persist" class="muted" style="margin-top:6px"></div></div>
+  <h2>Danger zone</h2><button class="btn danger" data-act="wipe">Erase everything on this phone</button>`;
+}
+
+function reviewDayHtml(d,i,forExport){
+  const ev=dayEvents(d), j=S.days[d]||{}, ph=S.photoMeta.filter(p=>p.day===d).sort((a,b)=>a.created-b.created);
+  const ex=S.expenses.filter(e=>e.date===d), tot=ex.reduce((s,e)=>s+expAUD(e),0);
+  return `<section class="review-day"><h3 style="margin:0">Day ${i+1} · ${esc(fmtDayLong(d))}</h3>
+    <div class="small muted">${esc(dayCity(d))} ${flagHtml(dayCountry(d))}</div>
+    ${ev.length?`<ul class="small">${ev.filter(e=>e.kind!=='stay').map(e=>`<li>${esc(e.time||'')} ${TYPES[e.it.type]?.icon||''} ${esc(e.it.title)}${e.it.from?` (${esc(e.it.from)} → ${esc(e.it.to||'')})`:''}</li>`).join('')}</ul>`:''}
+    ${j.text?`<p style="white-space:pre-wrap">${esc(j.text)}</p>`:'<p class="muted small">No notes.</p>'}
+    ${ph.length?`<div class="photos">${ph.map(p=>`<img data-pid="${p.id}" data-act="photo" data-id="${p.id}" loading="lazy">`).join('')}</div>`:''}
+    ${ex.length?`<p class="small"><b>Spent ${money(tot,'AUD')}</b> · ${ex.map(e=>`${esc(e.note||CATS[e.cat]?.slice(2))} ${money(e.amount,e.cur)}`).join(' · ')}</p>`:''}
+  </section>`;
+}
+function vReview(){
+  const days=tripDays(), tot=spendTotals(S.expenses);
+  return `<button class="btn" data-act="tab" data-tab="more">← Back</button>
+    <h2>${esc(S.settings.tripName)}</h2><div class="card"><div class="row"><div class="grow"><div class="big">${days.length}</div><div class="small muted">days</div></div>
+    <div class="grow"><div class="big">${S.photoMeta.length}</div><div class="small muted">photos</div></div>
+    <div class="grow"><div class="big">${money(tot.total,'AUD').replace(/\.\d\d$/,'')}</div><div class="small muted">spent</div></div></div>
+    <button class="btn primary block" data-act="blog">Export blog drafts</button></div>
+    ${days.map((d,i)=>reviewDayHtml(d,i)).join('')}`;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('#sheet').innerHTML=html;const d=$('#dlg');if(!d.open)d.showModal();hydratePhotos($('#sheet'));}
+function closeSheet(){$('#dlg').close();}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeSheet();});
+
+function itemDetail(id){
+  const it=S.items.find(x=>x.id===id); if(!it) return;
+  const ty=TYPES[it.type]||TYPES.note;
+  const when=it.start?`${fmtDay(dPart(it.start))} ${tPart(it.start)}${it.end?` → ${dPart(it.end)!==dPart(it.start)?fmtDay(dPart(it.end))+' ':''}${tPart(it.end)}`:''}`:'Dates to be added';
+  openSheet(`<h3>${ty.icon} ${esc(it.title)}</h3><div class="muted">${esc(when)} ${flagHtml(it.country)}</div>
+    ${it.from||it.to?`<p><b>${esc(it.from||'?')}</b> → <b>${esc(it.to||'?')}</b></p>`:''}
+    ${it.ref?`<label>Booking ref (tap to copy)</label><button class="btn" data-act="copy" data-text="${esc(it.ref)}" style="font-size:22px;letter-spacing:.06em">${esc(it.ref)}</button>`:''}
+    ${it.seat?`<label>Seat / room</label><div>${esc(it.seat)}</div>`:''}
+    ${it.addressLocal?`<label>Show the driver</label><div class="local" style="font-size:30px">${esc(it.addressLocal)}</div>`:''}
+    ${it.address?`<label>Address</label><div>${esc(it.address)}</div>`:''}
+    ${it.phone?`<label>Phone</label><a href="tel:${esc(it.phone)}">${esc(it.phone)}</a>`:''}
+    ${it.notes?`<label>Notes</label><div style="white-space:pre-wrap">${esc(it.notes)}</div>`:''}
+    <div class="btns" style="margin-top:16px"><button class="btn primary" data-act="edit-item" data-id="${it.id}">Edit</button><button class="btn" data-act="close">Close</button></div>`);
+}
+function itemForm(id){
+  const it=id?S.items.find(x=>x.id===id):{type:'activity',confirmed:true};
+  const f=(k,lab,type='text',ph='')=>`<label>${lab}</label><input name="${k}" type="${type}" value="${esc(it[k]||'')}" placeholder="${esc(ph)}">`;
+  openSheet(`<h3>${id?'Edit':'Add'} booking</h3><form id="itemForm">
+    <label>Type</label><select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${it.type===k?' selected':''}>${v.icon} ${v.name}</option>`).join('')}</select>
+    ${f('title','Title','text','e.g. KTX Seoul → Busan')}
+    <div class="grid2"><div>${f('start','Start (local time)','datetime-local')}</div><div>${f('end','End / check-out','datetime-local')}</div></div>
+    <div class="grid2"><div>${f('from','From')}</div><div>${f('to','To')}</div></div>
+    <div class="grid2"><div>${f('city','City')}</div><div><label>Country</label><select name="country"><option value="">—</option>${Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}"${it.country===k?' selected':''}>${v.name}</option>`).join('')}</select></div></div>
+    <div class="grid2"><div>${f('ref','Booking ref')}</div><div>${f('seat','Seat / room')}</div></div>
+    ${f('addressLocal','Address in local language (for taxis)')}
+    ${f('address','Address (English)')}
+    ${f('phone','Phone','tel')}
+    <label>Notes</label><textarea name="notes">${esc(it.notes||'')}</textarea>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirmed" style="width:auto"${it.confirmed!==false?' checked':''}> Confirmed</label>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>
+    ${id?`<button class="btn danger" type="button" data-act="del-item" data-id="${id}">Delete</button>`:''}</div></form>`);
+  $('#itemForm').onsubmit=async ev=>{
+    ev.preventDefault(); const fd=new FormData(ev.target); const o=Object.assign({},it);
+    for(const k of ['type','title','start','end','from','to','city','country','ref','seat','addressLocal','address','phone','notes']) o[k]=(fd.get(k)||'').trim();
+    o.confirmed=fd.get('confirmed')==='on'; o.id=o.id||uid(); o.edited=true;
+    await dbPut('items',o); await loadAll(); closeSheet(); render(); toast('Saved');
+  };
+}
+function expDetail(id){
+  const e=S.expenses.find(x=>x.id===id); if(!e) return;
+  openSheet(`<h3>Edit spending</h3><form id="expForm">
+    <div class="grid2"><div><label>Amount</label><input name="amount" inputmode="decimal" value="${e.amount}"></div>
+    <div><label>Currency</label><select name="cur">${Object.keys(CURS).map(c=>`<option${c===e.cur?' selected':''}>${c}</option>`).join('')}</select></div></div>
+    <div class="grid2"><div><label>Category</label><select name="cat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}"${k===e.cat?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div><label>Date</label><input type="date" name="date" value="${e.date}"></div></div>
+    <label>What</label><input name="note" value="${esc(e.note||'')}">
+    <label>Paid by</label><input name="who" value="${esc(e.who||'')}">
+    <div class="btns" style="margin-top:14px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button><button class="btn danger" type="button" data-act="del-exp" data-id="${id}">Delete</button></div></form>`);
+  $('#expForm').onsubmit=async ev=>{
+    ev.preventDefault(); const fd=new FormData(ev.target);
+    const amt=parseFloat(String(fd.get('amount')).replace(/,/g,'')); if(!(amt>0)) return toast('Enter an amount');
+    Object.assign(e,{amount:amt,cur:fd.get('cur'),cat:fd.get('cat'),date:fd.get('date'),note:fd.get('note').trim(),who:fd.get('who').trim()});
+    await dbPut('expenses',e); closeSheet(); render(); toast('Saved');
+  };
+}
+async function photoViewer(id){
+  const p=S.photoMeta.find(x=>x.id===id); if(!p) return;
+  openSheet(`<div class="viewer"><img data-pid="${id}" data-kind="full" alt=""></div>
+    <label>Caption</label><input id="capIn" value="${esc(p.caption)}" placeholder="Add a caption for the blog">
+    <div class="small muted" style="margin-top:4px">${esc(fmtDay(p.day))}</div>
+    <div class="btns" style="margin-top:14px"><button class="btn primary" data-act="save-cap" data-id="${id}">Done</button><button class="btn danger" data-act="del-photo" data-id="${id}">Delete photo</button></div>`);
+}
+
+/* ---------- photos ---------- */
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+async function shrink(file,max,q){
+  let img; try{img=await createImageBitmap(file,{imageOrientation:'from-image'});}catch{const u=URL.createObjectURL(file);img=await loadImg(u);}
+  const w=img.width,h=img.height,s=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',q));
+}
+let photoDay=null;
+$('#filePick').addEventListener('change',async e=>{
+  const files=[...e.target.files]; e.target.value=''; if(!files.length) return;
+  toast(`Adding ${files.length} photo${files.length>1?'s':''}…`);
+  for(const f of files){
+    try{
+      const blob=await shrink(f,1600,0.78), thumb=await shrink(f,360,0.7);
+      await dbPut('photos',{id:uid(),day:photoDay||todayStr(),blob,thumb,caption:'',created:Date.now(),name:f.name});
+    }catch(err){console.error(err);toast('One photo could not be read');}
+  }
+  await loadAll(); render(); toast('Photos saved');
+});
+
+/* ---------- zip (store only, no compression; JPEGs are already compressed) ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name), data=f.data, crc=crc32(data), n=data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,n,true);lh.setUint32(22,n,true);lh.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(lh.buffer),name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,n,true);ch.setUint32(24,n,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),name);
+    off+=30+name.length+n;
+  }
+  const cd=central.reduce((a,b)=>a+b.length,0), end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cd,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(end.buffer)],{type:'application/zip'});
+}
+function readZip(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf), dec=new TextDecoder(), out={};
+  let e=u8.length-22; while(e>=0&&dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('Not a zip file');
+  const count=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  for(let i=0;i<count;i++){
+    const method=dv.getUint16(p+10,true), size=dv.getUint32(p+20,true), nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true), lo=dv.getUint32(p+42,true);
+    const name=dec.decode(u8.subarray(p+46,p+46+nl));
+    if(method!==0) throw new Error('This backup was re-compressed. Use the original file.');
+    const lnl=dv.getUint16(lo+26,true), lxl=dv.getUint16(lo+28,true), start=lo+30+lnl+lxl;
+    out[name]=u8.slice(start,start+size); p+=46+nl+xl+cl;
+  }
+  return out;
+}
+async function deliver(blob,filename){
+  const file=new File([blob],filename,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:filename});return true;}catch(e){if(e.name==='AbortError')return false;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);return true;
+}
+const u8 = async b=>new Uint8Array(await b.arrayBuffer());
+const enc = s=>new TextEncoder().encode(s);
+
+async function doBackup(){
+  toast('Preparing backup…');
+  const photos=await dbAll('photos'), files=[], meta=[];
+  for(const p of photos){
+    files.push({name:`photos/${p.id}.jpg`,data:await u8(p.blob)});
+    if(p.thumb) files.push({name:`photos/${p.id}.thumb.jpg`,data:await u8(p.thumb)});
+    meta.push({id:p.id,day:p.day,caption:p.caption,created:p.created,name:p.name,hasThumb:!!p.thumb});
+  }
+  const data={app:'tripbook',version:1,exported:new Date().toISOString(),settings:S.settings,items:S.items,expenses:S.expenses,days:Object.values(S.days),photos:meta};
+  files.unshift({name:'data.json',data:enc(JSON.stringify(data,null,1))});
+  const ok=await deliver(makeZip(files),`trip-backup-${todayStr()}.zip`);
+  if(ok){S.settings.lastBackup=Date.now();await saveSettings();render();}
+}
+async function doRestore(file){
+  try{
+    const z=readZip(await file.arrayBuffer()); const data=JSON.parse(new TextDecoder().decode(z['data.json']));
+    if(data.app!=='tripbook') throw new Error('Not a Trip Book backup');
+    if(!confirm('Replace everything on this phone with this backup?')) return;
+    for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);
+    await dbPut('meta',data.settings); for(const x of data.items) await dbPut('items',x);
+    for(const x of data.expenses) await dbPut('expenses',x); for(const x of data.days) await dbPut('days',x);
+    for(const p of data.photos){
+      const blob=new Blob([z[`photos/${p.id}.jpg`]],{type:'image/jpeg'});
+      const thumb=p.hasThumb?new Blob([z[`photos/${p.id}.thumb.jpg`]],{type:'image/jpeg'}):null;
+      await dbPut('photos',{id:p.id,day:p.day,caption:p.caption,created:p.created,name:p.name,blob,thumb});
+    }
+    urlCache.clear(); await loadAll(); render(); toast('Backup restored');
+  }catch(err){alert('Could not restore: '+err.message);}
+}
+
+async function doBlog(){
+  toast('Building blog drafts…');
+  const days=tripDays(), files=[], idx=[];
+  const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  for(let i=0;i<days.length;i++){
+    const d=days[i], ev=dayEvents(d).filter(e=>e.kind!=='stay'), j=S.days[d]||{};
+    const ph=S.photoMeta.filter(p=>p.day===d).sort((a,b)=>a.created-b.created);
+    const ex=S.expenses.filter(e=>e.date===d); const tot=ex.reduce((s,e)=>s+expAUD(e),0);
+    const city=dayCity(d), c=dayCountry(d);
+    const title=`Day ${i+1}: ${city||fmtDay(d)}`;
+    const name=`${pad(i+1)}-${d}${city?'-'+slug(city):''}`;
+    let md=`---\ntitle: "${title.replace(/"/g,'\\"')}"\ndate: ${d}\ncountry: ${c?COUNTRIES[c].name:''}\ntags: [${c?COUNTRIES[c].name.toLowerCase():''}, travel]\n---\n\n`;
+    md+=`# ${title}\n\n*${fmtDayLong(d)}${c?' · '+COUNTRIES[c].name:''}*\n\n`;
+    if(ev.length){md+=`## The plan\n\n`;for(const e of ev) md+=`- ${e.time?`**${e.time}** `:''}${TYPES[e.it.type]?.icon||''} ${e.kind==='out'?'Check out of ':e.kind==='in'?'Check in to ':''}${e.it.title}${e.it.from?` (${e.it.from} → ${e.it.to||''})`:''}\n`;md+=`\n`;}
+    md+=`## The day\n\n${j.text?j.text.trim():'_Write about the day here._'}\n\n`;
+    if(ph.length){md+=`## Photos\n\n`;
+      for(let k=0;k<ph.length;k++){const pf=`images/${name}-${k+1}.jpg`;const full=await dbGet('photos',ph[k].id);files.push({name:pf,data:await u8(full.blob)});md+=`![${ph[k].caption||title+' photo '+(k+1)}](${pf})\n${ph[k].caption?`*${ph[k].caption}*\n`:''}\n`;}}
+    if(ex.length){md+=`## What it cost\n\nAbout **${money(tot,'AUD')}** today.\n\n`;for(const e of ex) md+=`- ${CATS[e.cat]||''}: ${e.note||''} ${money(e.amount,e.cur)}${e.cur!=='AUD'?` (${money(expAUD(e),'AUD')})`:''}\n`;md+=`\n`;}
+    files.push({name:`${name}.md`,data:enc(md)}); idx.push(`- [${title}](${name}.md) · ${fmtDay(d)}${ph.length?` · ${ph.length} photos`:''}`);
+  }
+  const tot=spendTotals(S.expenses);
+  let index=`# ${S.settings.tripName}\n\n${days.length} days · ${S.photoMeta.length} photos · ${money(tot.total,'AUD')} spent\n\n## Spending by category\n\n`;
+  for(const [k,v] of Object.entries(tot.byCat).sort((a,b)=>b[1]-a[1])) index+=`- ${CATS[k]||k}: ${money(v,'AUD')}\n`;
+  index+=`\n## Days\n\n${idx.join('\n')}\n`;
+  files.unshift({name:'README.md',data:enc(index)});
+  const csv=['date,category,description,amount,currency,aud,paid_by',...S.expenses.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.cat,`"${(e.note||'').replace(/"/g,'""')}"`,e.amount,e.cur,expAUD(e).toFixed(2),`"${(e.who||'').replace(/"/g,'""')}"`].join(','))].join('\n');
+  files.push({name:'spending.csv',data:enc(csv)});
+  await deliver(makeZip(files),`${slug(S.settings.tripName)||'trip'}-blog.zip`);
+}
+
+/* ---------- bookings import (personal data never lives on the web host) ---------- */
+async function mergeBookings(data,manual){
+  if(!data||!Array.isArray(data.items)) throw new Error('No bookings in this file');
+  let added=0, updated=0, skipped=0;
+  for(const it of data.items){
+    if(!it.id) continue;
+    const cur=S.items.find(x=>x.id===it.id);
+    if(cur&&cur.edited&&!confirm(`You edited "${cur.title}". Replace it with the version in this file?`)){skipped++;continue;}
+    await dbPut('items',Object.assign({},it,{source:'import'})); cur?updated++:added++;
+  }
+  if(data.trip){for(const k of ['tripName','start','end','travellers']) if(data.trip[k]&&!S.settings[k]) S.settings[k]=data.trip[k]; await saveSettings();}
+  await loadAll(); render(); toast(`${added} added, ${updated} updated${skipped?`, ${skipped} kept`:''}`);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async ev=>{
+  const el=ev.target.closest('[data-act],[data-tab]'); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id;
+  if(!act&&el.dataset.tab){S.tab=el.dataset.tab;return render();}
+  switch(act){
+    case 'tab': S.tab=el.dataset.tab; closeSheet(); render(); break;
+    case 'item': itemDetail(id); break;
+    case 'edit-item': itemForm(id); break;
+    case 'new-item': itemForm(null); break;
+    case 'del-item': if(confirm('Delete this booking?')){await dbDel('items',id);await loadAll();closeSheet();render();} break;
+    case 'close': closeSheet(); break;
+    case 'copy': navigator.clipboard?.writeText(el.dataset.text).then(()=>toast('Copied')); break;
+    case 'toggle-day': S.openDays[el.dataset.day]=!(S.openDays[el.dataset.day]??true); render(); break;
+    case 'cur': S.spendCur=el.dataset.cur; document.querySelectorAll('#curChips .chip').forEach(c=>c.classList.toggle('on',c===el)); updConv(); break;
+    case 'cat': S.spendCat=el.dataset.cat; el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el)); break;
+    case 'add-exp': {
+      const amt=parseFloat($('#expAmt').value.replace(/,/g,'')); if(!(amt>0)) return toast('Enter an amount');
+      const cur=S.spendCur||curForDay($('#expDate').value||todayStr());
+      const e={id:uid(),amount:amt,cur,cat:S.spendCat,note:$('#expNote').value.trim(),date:$('#expDate').value||todayStr(),who:$('#expWho')?.value||'',created:Date.now()};
+      await dbPut('expenses',e); S.expenses.push(e); render(); toast(`Saved ${money(amt,cur)}`); break;
+    }
+    case 'exp': expDetail(id); break;
+    case 'del-exp': if(confirm('Delete this expense?')){await dbDel('expenses',id);await loadAll();closeSheet();render();} break;
+    case 'add-photo': photoDay=el.dataset.day; $('#filePick').click(); break;
+    case 'photo': photoViewer(id); break;
+    case 'save-cap': {const full=await dbGet('photos',id);full.caption=$('#capIn').value.trim();await dbPut('photos',full);await loadAll();closeSheet();render();break;}
+    case 'del-photo': if(confirm('Delete this photo from the app? (Your camera roll copy is not affected.)')){await dbDel('photos',id);await loadAll();closeSheet();render();} break;
+    case 'backup': doBackup(); break;
+    case 'restore': $('#backupPick').click(); break;
+    case 'blog': doBlog(); break;
+    case 'import-book': $('#bookPick').click(); break;
+    case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);urlCache.clear();await loadAll();render();} break;
+  }
+});
+$('#bookPick').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await mergeBookings(JSON.parse(await f.text()),true);}catch(err){alert('That file could not be read: '+err.message);}});
+$('#backupPick').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)doRestore(f);});
+function updConv(){
+  const el=$('#expConv'); if(!el) return; const amt=parseFloat(($('#expAmt').value||'').replace(/,/g,''));
+  const cur=S.spendCur||curForDay($('#expDate')?.value||todayStr());
+  el.textContent=amt>0&&cur!=='AUD'?`≈ ${money(toAUD(amt,cur),'AUD')}`:'\u00a0';
+}
+let jTimer;
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.id==='expAmt') updConv();
+  if(t.dataset.act==='journal'){
+    const d=t.dataset.day; clearTimeout(jTimer);
+    jTimer=setTimeout(async()=>{const rec=Object.assign(S.days[d]||{id:d},{text:t.value,updated:Date.now()});S.days[d]=rec;await dbPut('days',rec);},400);
+  }
+  if(t.dataset.set){S.settings[t.dataset.set]=t.value.trim();saveSettings();setHeader();}
+  if(t.dataset.rate){const v=parseFloat(t.value);if(v>0){S.settings.rates[t.dataset.rate]=v;S.settings.ratesNote='Rates set by you on '+new Date().toLocaleDateString('en-AU')+'.';saveSettings();}}
+});
+document.addEventListener('change',ev=>{if(ev.target.dataset.set||ev.target.dataset.rate) render();});
+
+/* ---------- boot ---------- */
+(async()=>{
+  db=await openDB(); await loadAll();
+  render();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(navigator.storage?.persist){
+    const p=await navigator.storage.persist().catch(()=>false);
+    const el=()=>$('#persist'); const msg=p?'✓ This phone has agreed to keep the app\'s data.':'Storage is not marked permanent yet. Installing to the home screen fixes this on most phones.';
+    S.persistMsg=msg; new MutationObserver(()=>{if(el()&&!el().textContent) el().textContent=S.persistMsg;}).observe($('#view'),{childList:true});
+  }
+})();
+</script>
+</body>
+</html>
