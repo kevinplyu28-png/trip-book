@@ -98,13 +98,50 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toast.show{opacity:1}
 .review-day{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
 .review-day .photos{grid-template-columns:repeat(2,1fr)}
+.hero{padding:4px 0 10px}
+.stat{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}
+.stat.ok{color:var(--ok)} .stat.warn{color:var(--warn)}
+.focus{border:1.5px solid var(--accent)}
+.focus .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.ftitle{font-size:22px;font-weight:700;margin:4px 0 2px}
+.countdown{display:flex;align-items:baseline;gap:4px;margin-top:8px;color:var(--accent);font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.countdown b{font-size:34px;line-height:1}
+.countdown small{font-size:13px;margin-right:8px;color:var(--muted)}
+.ftodo a{color:var(--accent)}
+.ftodo{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.jump{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}
+.jump a{flex:none;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.mapcard svg{width:100%;height:auto;display:block}
+.mapcard .routes path{fill:none;stroke-width:3.2;stroke-linecap:round}
+.mapcard .dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}
+.mapcard .dot.night{fill:var(--ink)}
+.mapcard .nn{fill:var(--bg);font-size:9px;font-weight:700;text-anchor:middle}
+.mapcard .lbl{fill:var(--ink);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:3px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:6px 0 2px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.bk .ic{font-size:22px}
+.btn.sm{padding:6px 10px;font-size:13px}
+.need{background:transparent;border:1px solid var(--cn);color:var(--cn)}
+.maplinks{display:flex;gap:12px;font-size:13px;margin-top:4px}
+.maplinks a{color:var(--accent);text-decoration:none;font-weight:600}
+.tl{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:15px;cursor:pointer}
+.tl:last-of-type{border-bottom:0}
+.tt{width:48px;flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted)}
+.todo{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}
+.todo input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.todo input:checked+span{text-decoration:line-through;color:var(--muted)}
+.todo span{flex:1}
+.todo .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:0 4px}
+a.pill{text-decoration:none}
+html{scroll-behavior:smooth} h2[id]{scroll-margin-top:80px}
 </style>
 </head>
 <body>
 <header><h1 id="hTitle">Trip Book</h1><p id="hSub"></p></header>
 <main id="view"></main>
 <nav id="tabs">
-  <button data-tab="today"><span>☀︎</span>Today</button>
+  <button data-tab="home"><span>🧭</span>Trip</button>
   <button data-tab="plan"><span>🗓</span>Itinerary</button>
   <button data-tab="spend"><span>¥</span>Spend</button>
   <button data-tab="journal"><span>📷</span>Journal</button>
@@ -175,7 +212,7 @@ const dbDel = (s,id)=>rq(store(s,'readwrite').delete(id));
 const dbClear = s=>rq(store(s,'readwrite').clear());
 
 /* ---------- state ---------- */
-const S = {items:[],expenses:[],days:{},photoMeta:[],settings:null,tab:'today',spendCur:null,spendCat:'food',openDays:{}};
+const S = {items:[],expenses:[],days:{},photoMeta:[],settings:null,tab:'home',spendCur:null,spendCat:'food',openDays:{}};
 const urlCache = new Map();
 async function photoUrl(id,kind='thumb'){
   const k=id+kind; if(urlCache.has(k)) return urlCache.get(k);
@@ -270,8 +307,9 @@ function render(){
   setHeader();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
   const v=$('#view');
-  v.innerHTML=({today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
+  v.innerHTML=({home:vHome,today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
   hydratePhotos(v);
+  if(S.tab==='home'){hydrateHome();tickCountdown();}
   if(lastTab!==S.tab) window.scrollTo(0,0);
   lastTab=S.tab;
 }
@@ -304,6 +342,171 @@ function vToday(){
       <button class="btn primary" data-act="tab" data-tab="spend">+ Add</button></div></div>`;
   return h;
 }
+
+/* ---------- handbook home (focus card, route map, bookings, daily, todos, tips) ---------- */
+const TZ_DEFAULT = {CN:8, HK:8, KR:9, JP:9, AU:11};
+const tzOf = it=>it.tz!==undefined&&it.tz!==''?Number(it.tz):(/melbourne|\bmel\b/i.test(it.from||'')?11:(TZ_DEFAULT[it.country]??11));
+const tzLabel = h=>`GMT${h>=0?'+':''}${h}`;
+function absMs(local,tz){ // local wall time "YYYY-MM-DDTHH:MM" in a UTC+tz zone -> epoch ms
+  if(!local) return NaN; const [d,t='00:00']=local.split('T'); const [y,m,dd]=d.split('-').map(Number); const [h,mi]=t.split(':').map(Number);
+  return Date.UTC(y,m-1,dd,h||0,mi||0)-tz*3600000;
+}
+const CITY = {
+ 'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
+ 'guangzhou':[113.26,23.13],'广州':[113.26,23.13],'shenzhen':[114.06,22.54],'深圳':[114.06,22.54],'hong kong':[114.17,22.32],'香港':[114.17,22.32],'hkg':[113.92,22.31],
+ 'macau':[113.54,22.20],'澳门':[113.54,22.20],'chengdu':[104.07,30.57],'成都':[104.07,30.57],'chongqing':[106.55,29.56],'重庆':[106.55,29.56],
+ "xi'an":[108.94,34.34],'xian':[108.94,34.34],'西安':[108.94,34.34],'hangzhou':[120.16,30.27],'杭州':[120.16,30.27],'suzhou':[120.58,31.30],'苏州':[120.58,31.30],
+ 'nanjing':[118.80,32.06],'南京':[118.80,32.06],'fuzhou':[119.30,26.08],'福州':[119.30,26.08],'xiamen':[118.09,24.48],'厦门':[118.09,24.48],
+ 'guilin':[110.29,25.27],'桂林':[110.29,25.27],'kunming':[102.83,24.88],'昆明':[102.83,24.88],'harbin':[126.53,45.80],'哈尔滨':[126.53,45.80],
+ 'qingdao':[120.38,36.07],'青岛':[120.38,36.07],'dalian':[121.61,38.91],'大连':[121.61,38.91],'shenyang':[123.43,41.80],'沈阳':[123.43,41.80],
+ 'changsha':[112.94,28.23],'长沙':[112.94,28.23],'wuhan':[114.31,30.59],'武汉':[114.31,30.59],'zhangjiajie':[110.48,29.12],'张家界':[110.48,29.12],
+ 'sanya':[109.51,18.25],'三亚':[109.51,18.25],'tianjin':[117.20,39.13],'天津':[117.20,39.13],'lijiang':[100.23,26.87],'丽江':[100.23,26.87],'dali':[100.27,25.61],'大理':[100.27,25.61],
+ 'yanji':[129.51,42.89],'延吉':[129.51,42.89],
+ 'seoul':[126.98,37.57],'首尔':[126.98,37.57],'서울':[126.98,37.57],'incheon':[126.45,37.46],'仁川':[126.45,37.46],'busan':[129.08,35.18],'釜山':[129.08,35.18],'부산':[129.08,35.18],
+ 'jeju':[126.53,33.50],'济州':[126.53,33.50],'gyeongju':[129.22,35.86],'庆州':[129.22,35.86],'daegu':[128.60,35.87],'gangneung':[128.90,37.75],
+ 'tokyo':[139.69,35.69],'东京':[139.69,35.69],'東京':[139.69,35.69],'narita':[140.39,35.77],'haneda':[139.78,35.55],'yokohama':[139.64,35.44],'横滨':[139.64,35.44],
+ 'osaka':[135.50,34.69],'大阪':[135.50,34.69],'kansai':[135.24,34.43],'kix':[135.24,34.43],'kyoto':[135.77,35.01],'京都':[135.77,35.01],'nara':[135.80,34.69],'奈良':[135.80,34.69],
+ 'kobe':[135.20,34.69],'神户':[135.20,34.69],'fukuoka':[130.40,33.59],'福冈':[130.40,33.59],'sapporo':[141.35,43.06],'札幌':[141.35,43.06],'nagoya':[136.91,35.18],'名古屋':[136.91,35.18],
+ 'hiroshima':[132.46,34.39],'广岛':[132.46,34.39],'hakone':[139.02,35.23],'箱根':[139.02,35.23],'kanazawa':[136.66,36.56],'金泽':[136.66,36.56],'takayama':[137.25,36.15],
+ 'nikko':[139.60,36.75],'日光':[139.60,36.75],'okinawa':[127.68,26.21],'naha':[127.68,26.21],'冲绳':[127.68,26.21],'fuji':[138.73,35.36],'富士':[138.73,35.36]
+};
+function cityOf(s){ if(!s) return null; const l=String(s).toLowerCase(); let best=null;
+  for(const k in CITY) if(l.includes(k)&&(!best||k.length>best.length)) best=k; return best?{key:best,ll:CITY[best]}:null; }
+const DAY_COLORS=['#c8372d','#d9822b','#c9a227','#3f8f4e','#2a8c8c','#2457a6','#6a4fb3','#b3477d'];
+
+function mapLink(q,country){
+  const e=encodeURIComponent(q);
+  if(country==='CN') return {href:`https://uri.amap.com/search?keyword=${e}`,label:'Amap'};
+  if(country==='KR') return {href:`https://map.naver.com/p/search/${e}`,label:'Naver Map'};
+  return {href:`https://www.google.com/maps/search/?api=1&query=${e}`,label:'Google Maps'};
+}
+function mapButtons(it){
+  const q=it.addressLocal||it.address||it.title; if(!q) return '';
+  const m=mapLink(q,it.country);
+  return `<span class="maplinks"><a href="${m.href}" target="_blank" rel="noopener">📍 ${m.label}</a><a href="https://maps.apple.com/?q=${encodeURIComponent(q)}" target="_blank" rel="noopener"> Apple Maps</a></span>`;
+}
+function dayNavLink(d){
+  if(dayCountry(d)==='CN') return '';
+  const stops=dayEvents(d).filter(e=>e.kind!=='out'||true).map(e=>e.it.type==='hotel'?(e.it.addressLocal||e.it.address||e.it.title):(e.it.to||e.it.addressLocal||e.it.address||'')).filter(Boolean);
+  const uniq=stops.filter((s,i)=>s!==stops[i-1]);
+  if(uniq.length<2) return '';
+  const o=encodeURIComponent(uniq[0]),de=encodeURIComponent(uniq[uniq.length-1]),w=uniq.slice(1,-1).map(encodeURIComponent).join('|');
+  return `<a class="pill" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${de}${w?`&waypoints=${w}`:''}&travelmode=transit" target="_blank" rel="noopener">🧭 Whole day in Maps</a>`;
+}
+
+function upcoming(){
+  const now=Date.now(), list=[];
+  for(const it of S.items){ if(!it.start) continue; const tz=tzOf(it);
+    const t=absMs(it.start.length>10?it.start:it.start+'T'+(it.type==='hotel'?'15:00':'00:00'),tz);
+    list.push({it,t,tz,label:it.type==='hotel'?'Check in':'Departs'});
+    if(it.type==='hotel'&&it.end) list.push({it,t:absMs(it.end.length>10?it.end:it.end+'T11:00',tz),tz,label:'Check out'});
+  }
+  return list.filter(x=>x.t>now).sort((a,b)=>a.t-b.t);
+}
+function svgRouteMap(){
+  const days=tripDays(), pts=[];
+  days.forEach((d,i)=>{ for(const e of dayEvents(d)){ const it=e.it;
+      const cands = it.type==='hotel'?[it.city||it.title]:(e.kind==='arrive'?[it.to]:[it.from,it.to,it.city]);
+      for(const c of cands){ const m=cityOf(c); if(m&&m.key!=='melbourne') pts.push({d,i,...m}); } } });
+  const seq=pts.filter((p,k)=>!k||p.key!==pts[k-1].key||p.i!==pts[k-1].i);
+  if(!seq.length) return `<div class="card muted small">The route map draws itself once your bookings have city names in them.</div>`;
+  const lons=seq.map(p=>p.ll[0]), lats=seq.map(p=>p.ll[1]);
+  let [x0,x1,y0,y1]=[Math.min(...lons),Math.max(...lons),Math.min(...lats),Math.max(...lats)];
+  const padX=Math.max(1.5,(x1-x0)*.12), padY=Math.max(1.2,(y1-y0)*.12); x0-=padX;x1+=padX;y0-=padY;y1+=padY;
+  const W=340, H=Math.max(200,Math.min(420,W*(y1-y0)/(x1-x0)*1.15));
+  const P=ll=>[((ll[0]-x0)/(x1-x0))*W, H-((ll[1]-y0)/(y1-y0))*H];
+  let paths=''; const used=new Set();
+  for(let k=1;k<seq.length;k++){ const a=P(seq[k-1].ll), b=P(seq[k].ll); if(a[0]===b[0]&&a[1]===b[1]) continue;
+    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18, my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
+    used.add(seq[k].i); paths+=`<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}" stroke="${DAY_COLORS[seq[k].i%DAY_COLORS.length]}" />`; }
+  const nights={}; for(const d of days){const h=sleepingAt(d); const m=h&&cityOf(h.city||h.title); if(m){nights[m.key]=nights[m.key]||{ll:m.ll,n:0,name:h.city||m.key};nights[m.key].n++;}}
+  const seen=new Set(); let dots='';
+  for(const p of seq){ if(seen.has(p.key)) continue; seen.add(p.key); const [x,y]=P(p.ll); const nt=nights[p.key];
+    dots+=`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nt?7:4.5}" class="dot${nt?' night':''}"/>${nt?`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" class="nn">${nt.n}</text>`:''}
+      <text x="${(x+10).toFixed(1)}" y="${(y-8).toFixed(1)}" class="lbl">${esc(p.key.replace(/\b\w/g,c=>c.toUpperCase()))}</text></g>`; }
+  const legend=days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>D${i+1}</span>`).join('');
+  return `<div class="card mapcard"><svg viewBox="-10 -10 ${W+60} ${H+20}" role="img" aria-label="Route map">
+    <defs><filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
+    <g class="routes" filter="url(#sketch)">${paths}</g>${dots}</svg>
+    <div class="legend">${legend}</div><div class="small muted">Numbers are nights slept in that city.</div></div>`;
+}
+
+const DEFAULT_TODOS=[
+  'Install this app on every phone (Safari → Share → Add to Home Screen) and test it in Aeroplane Mode',
+  'Import the bookings file and back up once',
+  'China: set up Alipay and WeChat Pay with your Visa/Mastercard (cash and foreign cards are often refused)',
+  'China: check visa-free entry still applies to Australian passports for your dates',
+  'China: download Amap (高德地图) and DiDi; Google Maps and Gmail will not work there without roaming',
+  'Get a roaming eSIM or plan. Roaming data goes through your home network, so Google, WhatsApp and Claude keep working in China',
+  'Korea: check whether you need a K-ETA, and install Naver Map or KakaoMap',
+  'Japan: fill in Visit Japan Web for arrival, and add a Suica card to Apple Wallet',
+  'Travel insurance, and copies of passports saved offline',
+  'Tell your bank you are travelling; carry two cards'
+];
+async function getTodos(){ let t=await dbGet('meta','todos'); if(!t){t={id:'todos',list:DEFAULT_TODOS.map(x=>({id:uid(),text:x,done:false}))};await dbPut('meta',t);} return t; }
+
+const TIPS=[
+  ['💳','China payments','Almost everything is paid by QR code. Link a foreign card to Alipay and WeChat Pay before you leave, and keep some cash for small shops.'],
+  ['🗺','Maps by country','China: Amap or Apple Maps. Korea: Naver Map or KakaoMap, because Google Maps has no walking or driving directions there. Japan and Hong Kong: Google Maps works well.'],
+  ['🚇','Transit cards','China: the metro QR code inside Alipay. Hong Kong: Octopus. Korea: T-money or Climate Card. Japan: Suica or PASMO in Apple Wallet.'],
+  ['🥶','Weather','Late December and early January is winter in north China, Seoul and Tokyo, often below 0°C. Pack thermals and gloves.'],
+  ['🎌','Holidays','1 January is a public holiday everywhere, and Japan closes a lot from about 29 Dec to 3 Jan (many museums, some restaurants). Book New Year dinners early.'],
+  ['🔌','Power','China and Australia use the same plug type (I), but Japan (A) and Korea (C/F) are different. Bring a universal adapter.'],
+  ['📶','Staying online','An Australian roaming eSIM is the simplest way to keep Google, WhatsApp and Claude working inside mainland China. This app works offline regardless.']
+];
+
+function vHome(){
+  const [a,b]=tripRange(), its=S.items;
+  const fl=its.filter(i=>i.type==='flight'), hot=its.filter(i=>i.type==='hotel'), tb=its.filter(i=>i.needsBooking||i.confirmed===false);
+  let h=`<div class="hero">${S.settings.travellers?`<div class="small muted">👥 ${esc(S.settings.travellers)}</div>`:''}
+    <div class="chips" style="margin-top:8px">
+      <span class="stat ok">✈️ Flights ${fl.filter(i=>i.confirmed!==false).length}/${fl.length}</span>
+      <span class="stat ok">🏨 Stays ${hot.filter(i=>i.confirmed!==false&&i.start).length}/${hot.length}</span>
+      <span class="stat ok">🚄 Trains ${its.filter(i=>i.type==='train').length}</span>
+      ${tb.length?`<span class="stat warn">⚠️ ${tb.length} to confirm or book</span>`:''}</div></div>`;
+  const nx=upcoming()[0];
+  h+=`<div class="focus card"><div class="small"><span class="live"></span> <b>NOW FOCUS</b></div>`;
+  if(nx){ const it=nx.it, ty=TYPES[it.type]||TYPES.note;
+    h+=`<div class="ftitle">${ty.icon} ${esc(it.from&&it.to?`${it.from} → ${it.to}`:it.title)}</div>
+      <div class="small muted">${esc(nx.label)} · ${esc(it.title)} · ${esc(fmtDay(dPart(nx.it.start)))} ${esc(tPart(nx.label==='Check out'?it.end:it.start))} ${tzLabel(nx.tz)}</div>
+      <div class="countdown" id="countdown" data-t="${nx.t}"></div>`;
+  } else h+=`<div class="ftitle">Nothing coming up</div><div class="small muted">Add bookings in the Itinerary tab.</div>`;
+  h+=`<div id="focusTodo"></div></div>`;
+  h+=`<div class="jump"><a href="#s-map">🗺 Overview</a><a href="#s-book">✈️ Bookings</a><a href="#s-days">🗓 Daily</a><a href="#s-todo">✅ To-do</a><a href="#s-tips">💡 Tips</a></div>`;
+  h+=`<h2 id="s-map">Route overview</h2>`+svgRouteMap();
+  h+=`<h2 id="s-book">Confirmed bookings</h2>`;
+  const order={flight:0,train:1,transport:2,hotel:3,activity:4,food:5,note:6};
+  const bk=its.filter(i=>i.type!=='note').sort((x,y)=>(x.start||'9').localeCompare(y.start||'9')||order[x.type]-order[y.type]);
+  h+=bk.length?bk.map(it=>{const ty=TYPES[it.type]||TYPES.note; const tz=tzOf(it);
+    return `<div class="card bk"><div class="row"><span class="ic">${ty.icon}</span><div class="grow"><b>${esc(it.title)}</b> ${flagHtml(it.country)}
+      ${it.confirmed===false?'<i class="pill tbc">to confirm</i>':''}${it.needsBooking?'<i class="pill need">book ahead</i>':''}
+      <div class="small">${it.start?`${esc(fmtDay(dPart(it.start)))} ${esc(tPart(it.start))}${it.end?` → ${dPart(it.end)!==dPart(it.start)?esc(fmtDay(dPart(it.end)))+' ':''}${esc(tPart(it.end))}`:''} <span class="muted">${tzLabel(tz)}</span>`:'<span class="muted">Dates to be added</span>'}</div>
+      ${it.from||it.to?`<div class="small">${esc(it.from||'?')} → ${esc(it.to||'?')}</div>`:''}
+      ${it.addressLocal||it.address?`<div class="small muted">${esc(it.addressLocal||'')}${it.addressLocal&&it.address?' · ':''}${esc(it.address||'')}</div>`:''}
+      ${it.phone?`<div class="small"><a href="tel:${esc(it.phone)}">📞 ${esc(it.phone)}</a></div>`:''}
+      ${mapButtons(it)}</div><button class="btn sm" data-act="item" data-id="${it.id}">Details</button></div></div>`;}).join(''):`<div class="card muted small">No bookings yet.</div>`;
+  h+=`<h2 id="s-days">Day by day</h2>`;
+  tripDays().forEach((d,i)=>{ const ev=dayEvents(d), col=DAY_COLORS[i%DAY_COLORS.length];
+    h+=`<div class="card dd" style="border-left:5px solid ${col}"><div class="row" style="align-items:center"><b class="grow">D${i+1} · ${esc(fmtDay(d))} ${flagHtml(dayCountry(d))} <span class="muted small">${esc(dayCity(d))}</span></b>${d===todayStr()?'<span class="today-mark">TODAY</span>':''}</div>
+      ${ev.length?ev.map(e=>`<div class="tl" data-act="item" data-id="${e.it.id}"><span class="tt">${esc(e.kind==='stay'?'night':(e.time||'—'))}</span><span class="grow">${TYPES[e.it.type]?.icon||''} ${esc(({in:'Check in · ',out:'Check out · ',stay:'',arrive:'Arrive · '}[e.kind]||'')+e.it.title)}${e.it.from&&e.kind==='go'?` <span class="muted">${esc(e.it.from)} → ${esc(e.it.to||'')}</span>`:''}${e.it.needsBooking?' <i class="pill need">book ahead</i>':''}</span></div>`).join(''):'<div class="small muted">Free day</div>'}
+      <div style="margin-top:6px">${dayNavLink(d)}</div></div>`; });
+  h+=`<h2 id="s-todo">To-do</h2><div class="card" id="todoBox">Loading…</div>`;
+  h+=`<h2 id="s-tips">Tips</h2>`+TIPS.map(([i,t,x])=>`<div class="card"><b>${i} ${esc(t)}</b><div class="small">${esc(x)}</div></div>`).join('');
+  return h;
+}
+async function hydrateHome(){
+  const box=$('#todoBox'); if(!box) return; const t=await getTodos();
+  box.innerHTML=t.list.map(x=>`<label class="todo"><input type="checkbox" data-todo="${x.id}"${x.done?' checked':''}><span>${esc(x.text)}</span><button class="x" data-act="del-todo" data-id="${x.id}" aria-label="Remove">×</button></label>`).join('')+
+    `<div class="row" style="margin-top:8px"><input id="todoNew" placeholder="Add a to-do"><button class="btn" data-act="add-todo">Add</button></div>`;
+  const first=t.list.find(x=>!x.done), ft=$('#focusTodo');
+  if(ft) ft.innerHTML=first?`<div class="ftodo"><i class="pill need">Next to-do</i> ${esc(first.text)} <a href="#s-todo">List →</a></div>`:'';
+}
+function tickCountdown(){
+  const el=$('#countdown'); if(!el) return; let s=Math.max(0,Math.floor((Number(el.dataset.t)-Date.now())/1000));
+  const d=Math.floor(s/86400); s%=86400; const hh=Math.floor(s/3600); s%=3600; const mm=Math.floor(s/60), ss=s%60;
+  el.innerHTML=`<b>${d}</b><small>days</small><b>${pad(hh)}</b><small>h</small><b>${pad(mm)}</b><small>m</small><b>${pad(ss)}</b><small>s</small>`;
+}
+setInterval(tickCountdown,1000);
 
 function vPlan(){
   const t=todayStr(); let h='';
@@ -456,12 +659,15 @@ function itemForm(id){
     ${f('address','Address (English)')}
     ${f('phone','Phone','tel')}
     <label>Notes</label><textarea name="notes">${esc(it.notes||'')}</textarea>
+    <label>Time zone</label><select name="tz"><option value="">Automatic from country</option>${[8,9,10,11].map(h=>`<option value="${h}"${String(it.tz)===String(h)?' selected':''}>${tzLabel(h)}${{8:' (China, HK)',9:' (Korea, Japan)',10:' (Melbourne, winter)',11:' (Melbourne, summer)'}[h]}</option>`).join('')}</select>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="confirmed" style="width:auto"${it.confirmed!==false?' checked':''}> Confirmed</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="needsBooking" style="width:auto"${it.needsBooking?' checked':''}> Needs booking ahead</label>
     <div class="btns" style="margin-top:14px"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>
     ${id?`<button class="btn danger" type="button" data-act="del-item" data-id="${id}">Delete</button>`:''}</div></form>`);
   $('#itemForm').onsubmit=async ev=>{
     ev.preventDefault(); const fd=new FormData(ev.target); const o=Object.assign({},it);
-    for(const k of ['type','title','start','end','from','to','city','country','ref','seat','addressLocal','address','phone','notes']) o[k]=(fd.get(k)||'').trim();
+    for(const k of ['type','title','start','end','from','to','city','country','ref','seat','addressLocal','address','phone','notes','tz']) o[k]=(fd.get(k)||'').trim();
+    o.needsBooking=fd.get('needsBooking')==='on';
     o.confirmed=fd.get('confirmed')==='on'; o.id=o.id||uid(); o.edited=true;
     await dbPut('items',o); await loadAll(); closeSheet(); render(); toast('Saved');
   };
@@ -664,6 +870,8 @@ document.addEventListener('click',async ev=>{
     case 'backup': doBackup(); break;
     case 'restore': $('#backupPick').click(); break;
     case 'blog': doBlog(); break;
+    case 'add-todo': {const v=$('#todoNew').value.trim(); if(!v) break; const t=await getTodos(); t.list.push({id:uid(),text:v,done:false}); await dbPut('meta',t); hydrateHome(); break;}
+    case 'del-todo': {ev.preventDefault(); const t=await getTodos(); t.list=t.list.filter(x=>x.id!==id); await dbPut('meta',t); hydrateHome(); break;}
     case 'import-book': $('#bookPick').click(); break;
     case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);urlCache.clear();await loadAll();render();} break;
   }
@@ -686,7 +894,9 @@ document.addEventListener('input',ev=>{
   if(t.dataset.set){S.settings[t.dataset.set]=t.value.trim();saveSettings();setHeader();}
   if(t.dataset.rate){const v=parseFloat(t.value);if(v>0){S.settings.rates[t.dataset.rate]=v;S.settings.ratesNote='Rates set by you on '+new Date().toLocaleDateString('en-AU')+'.';saveSettings();}}
 });
-document.addEventListener('change',ev=>{if(ev.target.dataset.set||ev.target.dataset.rate) render();});
+document.addEventListener('change',async ev=>{
+  if(ev.target.dataset.todo){const t=await getTodos();const x=t.list.find(y=>y.id===ev.target.dataset.todo);if(x){x.done=ev.target.checked;await dbPut('meta',t);hydrateHome();}return;}
+if(ev.target.dataset.set||ev.target.dataset.rate) render();});
 
 /* ---------- boot ---------- */
 (async()=>{
