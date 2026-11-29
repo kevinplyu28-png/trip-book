@@ -584,7 +584,7 @@ function vMore(){
     <div class="grid2"><div><label>First day</label><input type="date" data-set="start" value="${esc(s.start)}"></div>
     <div><label>Last day</label><input type="date" data-set="end" value="${esc(s.end)}"></div></div>
     <div class="small muted">Leave blank to work out from your bookings.</div>
-    <label>Travellers (comma separated)</label><input data-set="travellers" value="${esc(s.travellers)}" placeholder="Kevin, …"></div>
+    <label>Travellers (comma separated)</label><input data-set="travellers" value="${esc(s.travellers)}" placeholder="e.g. Alex, Sam"></div>
   <h2>Exchange rates (AUD for 1 unit)</h2><div class="card">
     ${['CNY','HKD','KRW','JPY'].map(c=>`<div class="row" style="align-items:center;margin-bottom:6px"><b style="width:52px">${c}</b><input data-rate="${c}" inputmode="decimal" value="${s.rates[c]}"><span class="small muted" style="width:120px;text-align:right">${money(100*(c==='KRW'?100:1)*s.rates[c],'AUD')} / ${c==='KRW'?'10,000':'100'}</span></div>`).join('')}
     <div class="small muted">${esc(s.ratesNote)}</div></div>
