@@ -164,7 +164,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='7';
+const APP_VERSION='8';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -356,7 +356,7 @@ function absMs(local,tz){ // local wall time "YYYY-MM-DDTHH:MM" in a UTC+tz zone
 }
 const CITY = {
  'matsumoto':[137.97,36.24],'松本':[137.97,36.24],'nagano':[138.19,36.65],'長野':[138.19,36.65],'odawara':[139.16,35.26],'小田原':[139.16,35.26],'hakone':[139.03,35.23],'箱根':[139.03,35.23],
- 'kofu':[138.57,35.66],'甲府':[138.57,35.66],'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
+ 'kofu':[138.57,35.66],'qinhuangdao':[119.60,39.94],'秦皇岛':[119.60,39.94],'beidaihe':[119.48,39.83],'北戴河':[119.48,39.83],'togakushi':[138.08,36.74],'甲府':[138.57,35.66],'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
  'guangzhou':[113.26,23.13],'广州':[113.26,23.13],'shenzhen':[114.06,22.54],'深圳':[114.06,22.54],'hong kong':[114.17,22.32],'香港':[114.17,22.32],'hkg':[113.92,22.31],
  'macau':[113.54,22.20],'澳门':[113.54,22.20],'chengdu':[104.07,30.57],'成都':[104.07,30.57],'chongqing':[106.55,29.56],'重庆':[106.55,29.56],
  "xi'an":[108.94,34.34],'xian':[108.94,34.34],'西安':[108.94,34.34],'hangzhou':[120.16,30.27],'杭州':[120.16,30.27],'suzhou':[120.58,31.30],'苏州':[120.58,31.30],
@@ -449,13 +449,13 @@ function drawMap(R,box,opt={}){
     let pick=null; for(const c of cands){ const bx=c[2]==='start'?c[0]:c[2]==='end'?c[0]-w:c[0]-w/2; const bb=[bx,c[1]-10,bx+w,c[1]+3]; if(!hit(bb)){pick=c;boxes.push(bb);break;} }
     if(!pick){ pick=cands[0]; }
     labels+=`<text x="${f(pick[0])}" y="${f(pick[1])}" text-anchor="${pick[2]}" class="lbl">${esc(name)}</text>`; }
-  for(const n of opt.notes||[]){ const [x,y]=P(n.ll); labels+=`<text x="${f(Math.min(x,W-4))}" y="${f(y+22)}" text-anchor="end" class="lbl sm">${esc(n.text)}</text>`; }
+  for(const n of opt.notes||[]){ const [x,y]=P(n.ll); const left=x<W/2; labels+=`<text x="${f(left?Math.max(x-20,4):Math.min(x+20,W-4))}" y="${f(Math.min(y+24,H-6))}" text-anchor="${left?'start':'end'}" class="lbl sm">${esc(n.text)}</text>`; }
   const legend=R.days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>${fmtShort(d)}</span>`).join('');
   return `${opt.title?`<div class="small muted" style="margin:2px 0 6px">${esc(opt.title)}</div>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.title||'Route map')}">
     <defs><clipPath id="clip${opt.id}"><rect width="${W}" height="${H}" rx="10"/></clipPath><filter id="sketch${opt.id}"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
     <g clip-path="url(#clip${opt.id})"><rect width="${W}" height="${H}" class="sea"/><path d="${land}" class="land"/>
     <g class="routes" filter="url(#sketch${opt.id})">${paths}</g>${extra}${dots}${labels}</g></svg>
-    <div class="legend">${legend}</div>`;
+    ${opt.legend?`<div class="legend">${legend}</div>`:''}`;
 }
 function fmtShort(d){ const t=new Date(d+'T00:00'); return t.getDate()+' '+t.toLocaleString('en-AU',{month:'short'}); }
 function svgRouteMap(){
@@ -473,7 +473,7 @@ function svgRouteMap(){
     zoom+=`<div style="height:14px"></div>`+drawMap(R,pad(b,Math.max(.5,w*.15),Math.max(.5,hh*.15)),{id:c,title:`${NAMES[c]||c} close-up`});
     for(const q of ps) hide.add(q.key); for(const q of R.seq){ if(q.ll[0]>=b[0]-.3&&q.ll[0]<=b[1]+.3&&q.ll[1]>=b[2]-.3&&q.ll[1]<=b[3]+.3) hide.add(q.key); }
     notes.push({ll:[(b[0]+b[1])/2,b[2]],text:`${NAMES[c]||c}: see close-up`}); }
-  let h=`<div class="card mapcard">${drawMap(R,main,{id:'m',mel:true,hide,notes})}${zoom}`;
+  let h=`<div class="card mapcard">${drawMap(R,main,{id:'m',mel:true,hide,notes,legend:true})}${zoom}`;
   return h+`<div class="small muted">Numbers are nights slept in that city. Colours show the day you travel.</div></div>`;
 }
 
@@ -884,12 +884,16 @@ async function mergeBookings(data,manual){
     if(cur&&cur.edited&&!confirm(`You edited "${cur.title}". Replace it with the version in this file?`)){skipped++;continue;}
     await dbPut('items',Object.assign({},it,{source:'import'})); cur?updated++:added++;
   }
+  // the file is the source of truth: drop earlier imported bookings that are no longer in it (your own edits are kept)
+  const ids=new Set(data.items.map(x=>x.id)); let removed=0;
+  if(Array.isArray(data.items)&&data.items.length) for(const it of S.items){ if(it.source==='import'&&!it.edited&&!ids.has(it.id)){ await dbDel('items',it.id); removed++; } }
+  if(Array.isArray(data.todosRemove)&&data.todosRemove.length){const t=await getTodos(); const n0=t.list.length; t.list=t.list.filter(y=>!data.todosRemove.includes(y.id)); if(t.list.length!==n0) await dbPut('meta',t);}
   if(Array.isArray(data.todos)&&data.todos.length){const t=await getTodos(); let n=0;
     for(const x of data.todos){const text=typeof x==='string'?x:x.text, tid=x.id||null; if(!text) continue;
       if(t.list.some(y=>(tid&&y.id===tid)||y.text===text)) continue; t.list.push({id:tid||uid(),text,done:false}); n++;}
     if(n) await dbPut('meta',t);}
   if(data.trip){for(const k of ['tripName','start','end','travellers']) if(data.trip[k]&&!S.settings[k]) S.settings[k]=data.trip[k]; await saveSettings();}
-  await loadAll(); render(); toast(`${added} added, ${updated} updated${skipped?`, ${skipped} kept`:''}`);
+  await loadAll(); render(); toast(`${added} added, ${updated} updated${removed?`, ${removed} removed`:''}${skipped?`, ${skipped} kept`:''}`);
 }
 
 /* ---------- events ---------- */
