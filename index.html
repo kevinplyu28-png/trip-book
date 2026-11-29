@@ -164,7 +164,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='8';
+const APP_VERSION='9';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -299,7 +299,7 @@ function itemCard(e){
   let span='';
   if(e.kind==='go'&&it.end&&it.type!=='hotel') span=`${tPart(it.start)}–${tPart(it.end)}${ed&&ed!==sd?` (+${daysBetween(sd,ed)})`:''}`;
   const route=(it.from||it.to)?`${esc(it.from||'?')} → ${esc(it.to||'?')}`:'';
-  const lines=[route, span&&`<span>${esc(span)}</span>`, it.ref&&`Ref ${esc(it.ref)}`].filter(Boolean);
+  const lines=[route, span&&`<span>${esc(span)}</span>`, (it.bookedVia||it.ref)&&[it.bookedVia&&`📲 ${esc(it.bookedVia)}`,it.ref&&`Ref ${esc(it.ref)}`].filter(Boolean).join(' · ')].filter(Boolean);
   return `<button class="card item${e.kind==='stay'?' stay':''}" data-act="item" data-id="${it.id}">
     <span class="ic">${ty.icon}</span><span class="tm">${esc(time||'')}</span>
     <span class="bd"><b>${esc(label)}</b>${lines.map(l=>l.startsWith('<span')?l:`<span>${l}</span>`).join('')}
@@ -529,6 +529,7 @@ function vHome(){
       ${it.confirmed===false?'<i class="pill tbc">to confirm</i>':''}${it.needsBooking?'<i class="pill need">book ahead</i>':''}
       <div class="small">${it.start?`${esc(fmtDay(dPart(it.start)))} ${esc(tPart(it.start))}${it.end?` → ${dPart(it.end)!==dPart(it.start)?esc(fmtDay(dPart(it.end)))+' ':''}${esc(tPart(it.end))}`:''} <span class="muted">${tzLabel(tz)}</span>`:'<span class="muted">Dates to be added</span>'}</div>
       ${it.from||it.to?`<div class="small">${esc(it.from||'?')} → ${esc(it.to||'?')}</div>`:''}
+      ${it.bookedVia?`<div class="small">📲 Booked on ${esc(it.bookedVia)}</div>`:''}
       ${it.addressLocal||it.address?`<div class="small muted">${esc(it.addressLocal||'')}${it.addressLocal&&it.address?' · ':''}${esc(it.address||'')}</div>`:''}
       ${it.phone?`<div class="small"><a href="tel:${esc(it.phone)}">📞 ${esc(it.phone)}</a></div>`:''}
       ${mapButtons(it)}</div><button class="btn sm" data-act="item" data-id="${it.id}">Details</button></div></div>`;}).join(''):`<div class="card muted small">No bookings yet.</div>`;
@@ -686,6 +687,7 @@ function itemDetail(id){
   const when=it.start?`${fmtDay(dPart(it.start))} ${tPart(it.start)}${it.end?` → ${dPart(it.end)!==dPart(it.start)?fmtDay(dPart(it.end))+' ':''}${tPart(it.end)}`:''}`:'Dates to be added';
   openSheet(`<h3>${ty.icon} ${esc(it.title)}</h3><div class="muted">${esc(when)} ${flagHtml(it.country)}</div>
     ${it.from||it.to?`<p><b>${esc(it.from||'?')}</b> → <b>${esc(it.to||'?')}</b></p>`:''}
+    ${it.bookedVia?`<label>Booked on (open this app or email to manage it)</label><div><b>📲 ${esc(it.bookedVia)}</b></div>`:''}
     ${it.ref?`<label>Booking ref (tap to copy)</label><button class="btn" data-act="copy" data-text="${esc(it.ref)}" style="font-size:22px;letter-spacing:.06em">${esc(it.ref)}</button>`:''}
     ${it.seat?`<label>Seat / room</label><div>${esc(it.seat)}</div>`:''}
     ${it.addressLocal?`<label>Show the driver</label><div class="local" style="font-size:30px">${esc(it.addressLocal)}</div>`:''}
@@ -704,6 +706,7 @@ function itemForm(id){
     <div class="grid2"><div>${f('from','From')}</div><div>${f('to','To')}</div></div>
     <div class="grid2"><div>${f('city','City')}</div><div><label>Country</label><select name="country"><option value="">—</option>${Object.entries(COUNTRIES).map(([k,v])=>`<option value="${k}"${it.country===k?' selected':''}>${v.name}</option>`).join('')}</select></div></div>
     <div class="grid2"><div>${f('ref','Booking ref')}</div><div>${f('seat','Seat / room')}</div></div>
+    ${f('bookedVia','Booked on (site, app or email)')}
     ${f('addressLocal','Address in local language (for taxis)')}
     ${f('address','Address (English)')}
     ${f('phone','Phone','tel')}
@@ -715,7 +718,7 @@ function itemForm(id){
     ${id?`<button class="btn danger" type="button" data-act="del-item" data-id="${id}">Delete</button>`:''}</div></form>`);
   $('#itemForm').onsubmit=async ev=>{
     ev.preventDefault(); const fd=new FormData(ev.target); const o=Object.assign({},it);
-    for(const k of ['type','title','start','end','from','to','city','country','ref','seat','addressLocal','address','phone','notes','tz']) o[k]=(fd.get(k)||'').trim();
+    for(const k of ['type','title','start','end','from','to','city','country','ref','bookedVia','seat','addressLocal','address','phone','notes','tz']) o[k]=(fd.get(k)||'').trim();
     o.needsBooking=fd.get('needsBooking')==='on';
     o.confirmed=fd.get('confirmed')==='on'; o.id=o.id||uid(); o.edited=true;
     await dbPut('items',o); await loadAll(); closeSheet(); render(); toast('Saved');
