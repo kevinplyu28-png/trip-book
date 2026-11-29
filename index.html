@@ -463,6 +463,7 @@ function vHome(){
       <span class="stat ok">✈️ Flights ${fl.filter(i=>i.confirmed!==false).length}/${fl.length}</span>
       <span class="stat ok">🏨 Stays ${hot.filter(i=>i.confirmed!==false&&i.start).length}/${hot.length}</span>
       <span class="stat ok">🚄 Trains ${its.filter(i=>i.type==='train').length}</span>
+      <button class="stat" data-act="share-book" style="border:0">📤 Share</button>
       ${tb.length?`<span class="stat warn">⚠️ ${tb.length} to confirm or book</span>`:''}</div></div>`;
   const nx=upcoming()[0];
   h+=`<div class="focus card"><div class="small"><span class="live"></span> <b>NOW FOCUS</b></div>`;
@@ -596,6 +597,7 @@ function vMore(){
     <div class="btns" style="margin-top:8px"><button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from backup</button></div>
     <div class="small muted" style="margin-top:6px">Last backup: ${s.lastBackup?esc(new Date(s.lastBackup).toLocaleString('en-AU')):'never'}</div></div>
   <h2>Bookings</h2>
+  <button class="card" data-act="share-book"><b>📤 Share itinerary</b><div class="small muted">Sends your bookings (no spending, photos or notes) as a file by AirDrop, WeChat or WhatsApp. They open the app and use Import bookings file.</div></button>
   <button class="card" data-act="import-book"><b>📥 Import bookings file</b><div class="small muted">Open the bookings file Claude sends you (it ends in .json). Your own edits, spending and photos stay.</div></button>
   <h2>How to install</h2><div class="card small">
     <b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Always open it from the icon.<br>
@@ -872,6 +874,10 @@ document.addEventListener('click',async ev=>{
     case 'blog': doBlog(); break;
     case 'add-todo': {const v=$('#todoNew').value.trim(); if(!v) break; const t=await getTodos(); t.list.push({id:uid(),text:v,done:false}); await dbPut('meta',t); hydrateHome(); break;}
     case 'del-todo': {ev.preventDefault(); const t=await getTodos(); t.list=t.list.filter(x=>x.id!==id); await dbPut('meta',t); hydrateHome(); break;}
+    case 'share-book': {
+      const out={version:Date.now(),updated:todayStr(),trip:{tripName:S.settings.tripName,start:S.settings.start,end:S.settings.end,travellers:S.settings.travellers},
+        items:S.items.map(({edited,source,...rest})=>rest)};
+      await deliver(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),`itinerary-${todayStr()}.json`); break;}
     case 'import-book': $('#bookPick').click(); break;
     case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);urlCache.clear();await loadAll();render();} break;
   }
