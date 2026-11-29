@@ -164,7 +164,7 @@ const CURS = {
 };
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
-  transport:{icon:'🚌',name:'Transfer'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
+  transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
 };
 const CATS = {food:'🍜 Food', transport:'🚇 Transport', stay:'🏨 Stay', shopping:'🛍 Shopping', activity:'🎟 Activities', other:'• Other'};
 const DEFAULT_SETTINGS = {
@@ -254,7 +254,7 @@ function dayEvents(d){
       if(ed===d&&ed!==sd) ev.push({it,kind:'out',time:tPart(it.end)});
     } else {
       if(sd===d) ev.push({it,kind:'go',time:tPart(it.start)});
-      else if(ed===d&&it.type!=='note') ev.push({it,kind:'arrive',time:tPart(it.end)});
+      else if(ed===d&&it.type!=='note') ev.push({it,kind:it.type==='car'?'return':'arrive',time:tPart(it.end)});
     }
   }
   const key=e=>e.kind==='stay'?'98':(e.time||'97');
@@ -352,6 +352,7 @@ function absMs(local,tz){ // local wall time "YYYY-MM-DDTHH:MM" in a UTC+tz zone
   return Date.UTC(y,m-1,dd,h||0,mi||0)-tz*3600000;
 }
 const CITY = {
+ 'matsumoto':[137.97,36.24],'松本':[137.97,36.24],'nagano':[138.19,36.65],'長野':[138.19,36.65],'odawara':[139.16,35.26],'小田原':[139.16,35.26],'hakone':[139.03,35.23],'箱根':[139.03,35.23],
  'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
  'guangzhou':[113.26,23.13],'广州':[113.26,23.13],'shenzhen':[114.06,22.54],'深圳':[114.06,22.54],'hong kong':[114.17,22.32],'香港':[114.17,22.32],'hkg':[113.92,22.31],
  'macau':[113.54,22.20],'澳门':[113.54,22.20],'chengdu':[104.07,30.57],'成都':[104.07,30.57],'chongqing':[106.55,29.56],'重庆':[106.55,29.56],
@@ -494,7 +495,7 @@ function vHome(){
   h+=`<h2 id="s-days">Day by day</h2>`;
   tripDays().forEach((d,i)=>{ const ev=dayEvents(d), col=DAY_COLORS[i%DAY_COLORS.length];
     h+=`<div class="card dd" style="border-left:5px solid ${col}"><div class="row" style="align-items:center"><b class="grow">D${i+1} · ${esc(fmtDay(d))} ${flagHtml(dayCountry(d))} <span class="muted small">${esc(dayCity(d))}</span></b>${d===todayStr()?'<span class="today-mark">TODAY</span>':''}</div>
-      ${ev.length?ev.map(e=>`<div class="tl" data-act="item" data-id="${e.it.id}"><span class="tt">${esc(e.kind==='stay'?'night':(e.time||'—'))}</span><span class="grow">${TYPES[e.it.type]?.icon||''} ${esc(({in:'Check in · ',out:'Check out · ',stay:'',arrive:'Arrive · '}[e.kind]||'')+e.it.title)}${e.it.from&&e.kind==='go'?` <span class="muted">${esc(e.it.from)} → ${esc(e.it.to||'')}</span>`:''}${e.it.needsBooking?' <i class="pill need">book ahead</i>':''}</span></div>`).join(''):'<div class="small muted">Free day</div>'}
+      ${ev.length?ev.map(e=>`<div class="tl" data-act="item" data-id="${e.it.id}"><span class="tt">${esc(e.kind==='stay'?'night':(e.time||'—'))}</span><span class="grow">${TYPES[e.it.type]?.icon||''} ${esc(({in:'Check in · ',out:'Check out · ',stay:'',arrive:'Arrive · ',return:'Return · '}[e.kind]||'')+e.it.title)}${e.it.from&&e.kind==='go'?` <span class="muted">${esc(e.it.from)} → ${esc(e.it.to||'')}</span>`:''}${e.it.needsBooking?' <i class="pill need">book ahead</i>':''}</span></div>`).join(''):'<div class="small muted">Free day</div>'}
       <div style="margin-top:6px">${dayNavLink(d)}</div></div>`; });
   h+=`<h2 id="s-todo">To-do</h2><div class="card" id="todoBox">Loading…</div>`;
   h+=`<h2 id="s-tips">Tips</h2>`+TIPS.map(([i,t,x])=>`<div class="card"><b>${i} ${esc(t)}</b><div class="small">${esc(x)}</div></div>`).join('');
@@ -842,6 +843,10 @@ async function mergeBookings(data,manual){
     if(cur&&cur.edited&&!confirm(`You edited "${cur.title}". Replace it with the version in this file?`)){skipped++;continue;}
     await dbPut('items',Object.assign({},it,{source:'import'})); cur?updated++:added++;
   }
+  if(Array.isArray(data.todos)&&data.todos.length){const t=await getTodos(); let n=0;
+    for(const x of data.todos){const text=typeof x==='string'?x:x.text, tid=x.id||null; if(!text) continue;
+      if(t.list.some(y=>(tid&&y.id===tid)||y.text===text)) continue; t.list.push({id:tid||uid(),text,done:false}); n++;}
+    if(n) await dbPut('meta',t);}
   if(data.trip){for(const k of ['tripName','start','end','travellers']) if(data.trip[k]&&!S.settings[k]) S.settings[k]=data.trip[k]; await saveSettings();}
   await loadAll(); render(); toast(`${added} added, ${updated} updated${skipped?`, ${skipped} kept`:''}`);
 }
