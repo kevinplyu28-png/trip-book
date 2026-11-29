@@ -164,6 +164,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
+const APP_VERSION='7';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -642,6 +643,7 @@ function vMore(){
     <div class="btns" style="margin-top:8px"><button class="btn primary" data-act="backup">Back up now</button><button class="btn" data-act="restore">Restore from backup</button></div>
     <div class="small muted" style="margin-top:6px">Last backup: ${s.lastBackup?esc(new Date(s.lastBackup).toLocaleString('en-AU')):'never'}</div></div>
   <h2>Bookings</h2>
+  <button class="card" data-act="app-update"><b>🔄 Check for app update</b><div class="small muted">Version ${APP_VERSION}. Needs internet. The app also updates by itself when you open it online.</div></button>
   <button class="card" data-act="share-book"><b>📤 Share itinerary</b><div class="small muted">Sends your bookings (no spending, photos or notes) as a file by AirDrop, WeChat or WhatsApp. They open the app and use Import bookings file.</div></button>
   <button class="card" data-act="import-book"><b>📥 Import bookings file</b><div class="small muted">Open the bookings file Claude sends you (it ends in .json). Your own edits, spending and photos stay.</div></button>
   <h2>How to install</h2><div class="card small">
@@ -923,6 +925,7 @@ document.addEventListener('click',async ev=>{
     case 'blog': doBlog(); break;
     case 'add-todo': {const v=$('#todoNew').value.trim(); if(!v) break; const t=await getTodos(); t.list.push({id:uid(),text:v,done:false}); await dbPut('meta',t); hydrateHome(); break;}
     case 'del-todo': {ev.preventDefault(); const t=await getTodos(); t.list=t.list.filter(x=>x.id!==id); await dbPut('meta',t); hydrateHome(); break;}
+    case 'app-update': { toast('Checking…'); try{ const r=window._swReg||await navigator.serviceWorker?.getRegistration(); if(r){ await r.update(); if(!r.installing&&!r.waiting) toast('You have the latest version'); } else location.reload(); }catch(e){ toast('No internet, try again later'); } break; }
     case 'share-book': {
       const out={version:Date.now(),updated:todayStr(),trip:{tripName:S.settings.tripName,start:S.settings.start,end:S.settings.end,travellers:S.settings.travellers},
         items:S.items.map(({edited,source,...rest})=>rest)};
@@ -957,7 +960,14 @@ if(ev.target.dataset.set||ev.target.dataset.rate) render();});
 (async()=>{
   db=await openDB(); await loadAll();
   render();
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator){
+    const had=!!navigator.serviceWorker.controller; let reloaded=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!reloaded){reloaded=true; location.reload();} });
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      window._swReg=reg; reg.update().catch(()=>{});
+      document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); });
+    }).catch(()=>{});
+  }
   if(navigator.storage?.persist){
     const p=await navigator.storage.persist().catch(()=>false);
     const el=()=>$('#persist'); const msg=p?'✓ This phone has agreed to keep the app\'s data.':'Storage is not marked permanent yet. Installing to the home screen fixes this on most phones.';
