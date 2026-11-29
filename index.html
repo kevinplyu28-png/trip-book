@@ -117,6 +117,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .mapcard .dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}
 .mapcard .dot.night{fill:var(--ink)}
 .mapcard .nn{fill:var(--bg);font-size:9px;font-weight:700;text-anchor:middle}
+.mapcard .sea{fill:#dfe9ee}.mapcard .land{fill:#efe6d3;stroke:#c9b99a;stroke-width:.7}.mapcard .mel{stroke:var(--muted);stroke-width:1.6;stroke-dasharray:4 4;fill:none}.mapcard .lbl.sm{font-size:10px;font-weight:500}
+@media (prefers-color-scheme:dark){.mapcard .sea{fill:#1b2328}.mapcard .land{fill:#2b271f;stroke:#4a4234}}
 .mapcard .lbl{fill:var(--ink);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--paper);stroke-width:3px}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin:6px 0 2px}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
@@ -353,7 +355,7 @@ function absMs(local,tz){ // local wall time "YYYY-MM-DDTHH:MM" in a UTC+tz zone
 }
 const CITY = {
  'matsumoto':[137.97,36.24],'松本':[137.97,36.24],'nagano':[138.19,36.65],'長野':[138.19,36.65],'odawara':[139.16,35.26],'小田原':[139.16,35.26],'hakone':[139.03,35.23],'箱根':[139.03,35.23],
- 'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
+ 'kofu':[138.57,35.66],'甲府':[138.57,35.66],'melbourne':[144.96,-37.81],'beijing':[116.40,39.90],'北京':[116.40,39.90],'shanghai':[121.47,31.23],'上海':[121.47,31.23],'pvg':[121.80,31.14],
  'guangzhou':[113.26,23.13],'广州':[113.26,23.13],'shenzhen':[114.06,22.54],'深圳':[114.06,22.54],'hong kong':[114.17,22.32],'香港':[114.17,22.32],'hkg':[113.92,22.31],
  'macau':[113.54,22.20],'澳门':[113.54,22.20],'chengdu':[104.07,30.57],'成都':[104.07,30.57],'chongqing':[106.55,29.56],'重庆':[106.55,29.56],
  "xi'an":[108.94,34.34],'xian':[108.94,34.34],'西安':[108.94,34.34],'hangzhou':[120.16,30.27],'杭州':[120.16,30.27],'suzhou':[120.58,31.30],'苏州':[120.58,31.30],
@@ -404,37 +406,74 @@ function upcoming(){
   }
   return list.filter(x=>x.t>now).sort((a,b)=>a.t-b.t);
 }
-function svgRouteMap(){
-  const days=tripDays(), pts=[];
+/* Coastlines for East Asia (Natural Earth 1:50m, public domain), simplified; delta-encoded in 0.01° steps */
+const LAND='12110 1862 75 -33 19 4 11 16 12 -3 5 -14 -14 -26 -3 -40 9 -22 15 -13 2 -13 11 -6 -38 -93 -35 -11 -19 -15 -4 -10 5 -16 -22 -35 30 -55 -6 -9 0 -10 14 -41 14 -15 30 -9 8 7 -9 15 29 17 14 0 31 -13 13 -23 -1 -17 4 -4 13 0 7 9 1 10 -5 4 6 8 11 -9 38 -13 5 -4 -5 -8 -20 -2 -6 -5 27 -38 -3 -16 35 -7 0 -25 -8 -22 -10 3 -8 9 7 23 -21 -2 -43 14 -1 18 -14 22 -26 15 -36 34 -5 0 -2 -4 4 -23 16 -26 1 -15 -8 -6 -9 7 -1 10 -12 16 -31 27 -29 15 -28 -10 -5 -13 -11 -6 -24 3 -9 8 -8 0 -9 13 -11 1 -9 -9 -2 38 30 30 2 16 -35 23 -4 -11 4 -29 -3 -4 -12 1 -19 34 -17 6 -15 58 -5 44 -11 14 0 24 6 8 33 -28 18 2 3 4 2 11 -9 43 11 31 2 42 -7 26 24 87 22 9 28 2|14276 5000 106 0 23 -10 29 -72 37 -36 0 -18 -9 18 -49 39 -31 10 -58 -5 -21 -15 -46 -104 -1 -33 19 -29 19 -13 28 -53 16 2 10 -6 10 -39 -15 -33 -8 45 -7 8 -45 5 -14 10 -11 -1 -18 -14 -19 -47 -13 -17 -12 9 -13 44 3 24 18 45 -7 45 21 42 -5 28 -27 46 16 33 12 49 1 43 -8 0 14 0 -55 0 110 0|14382 4412 28 -2 38 -15 24 -2 15 5 50 35 -24 -46 -3 -10 4 -11 20 -36 15 -2 18 11 16 0 -21 -10 -12 -11 -15 0 -43 -18 -29 -5 -43 2 -23 -9 -39 -28 -15 -18 -12 -34 -7 -8 -73 26 -66 32 -44 -3 -42 -21 -28 22 -23 0 -13 -12 -2 -15 20 -16 20 -1 42 -31 -7 -5 -17 -2 -25 8 -27 -30 -30 -9 -9 15 11 33 -5 16 -23 21 0 17 6 20 23 8 31 22 6 10 -9 12 -1 13 10 4 29 -13 36 -3 16 2 8 8 2 36 25 38 1 24 10 22 2 24 -6 22 -14 22 9 24 27 11 94 -84 41 -27 53 -28|14123 4137 22 3 -5 -30 3 -38 3 -11 34 -32 19 -50 -1 -36 -8 -32 -24 -13 -11 -22 -8 -36 -36 -6 -15 -19 -3 -20 11 -48 -4 -36 -3 -11 -24 -27 -10 -23 -6 -27 5 -17 25 -34 -23 -6 -18 -15 -4 -24 -6 -9 -30 -14 -14 -14 -12 6 4 5 -1 29 27 29 -11 8 -16 -1 -6 -17 -12 -8 2 -9 7 -7 -6 -10 -21 15 -22 -2 -12 -13 -4 -31 -19 -21 -6 -1 -8 8 4 27 10 5 -18 10 -14 -3 -33 -36 -6 -13 -65 6 -48 -8 23 12 -2 7 -24 0 -7 7 -5 -13 -4 2 -2 25 5 5 -10 2 -11 -7 -16 -30 35 -25 -3 -11 -52 -14 -41 -62 -23 -7 -24 6 -32 46 -3 28 21 13 10 13 1 7 -6 3 -32 -2 -30 14 -15 0 -38 -7 -24 -17 -53 -10 -30 -13 -12 3 -25 -7 -11 -1 -24 10 -11 -3 -7 -9 -10 -39 -40 21 -51 -10 -16 7 -15 -4 -3 28 6 9 5 4 35 2 91 61 44 40 22 9 35 5 11 -10 24 5 36 0 120 24 9 -3 -4 -13 10 -6 35 -3 12 5 29 22 -8 22 6 13 29 24 34 38 5 21 -3 25 12 18 48 14 2 -8 -44 -32 9 -9 3 -19 23 -9 9 2 17 18 81 27 31 25 25 37 37 17 15 13 12 36 28 38 11 35 13 18 2 21 -6 24 -26 6 17 10 10 24 -9 27 5 14 31 18 6 16 -2 15 7 7 24 -3 5 -31 7 -6 19 11 18 -6 10 11 3 22 -5 3 -40 -10 0 11 14 25 29 -13|13436 3426 28 -3 4 -38 6 -3 -36 -21 -14 -17 -6 -19 -22 20 -33 6 -34 -15 -14 -28 -13 -10 -4 -14 -18 -9 -16 1 7 14 -22 2 0 9 -6 5 9 20 -12 7 1 10 -38 -9 61 35 15 30 15 11 19 -17 6 0 39 9 6 11 -4 11 11 0 24 11 12 1 29 -10|13118 3360 19 -3 21 8 11 -5 2 -10 -17 -23 36 -2 -5 -13 10 -7 -4 -8 10 -5 -35 -45 -20 -59 0 -21 -12 -27 -27 4 -3 -6 6 -12 -41 -25 10 26 -9 31 8 2 2 7 -15 5 -9 -16 -2 -16 10 -13 -5 -9 -39 11 -5 12 14 4 3 15 -13 17 1 18 -1 14 21 13 24 40 -14 4 7 7 -2 10 -17 26 -14 9 -11 -8 5 -25 15 0 1 -15 -10 -2 -19 9 -28 -20 6 16 -14 15 -1 18 15 -17 16 -4 -9 17 -32 22 3 10 23 -2 -1 12 34 16 20 3 12 21 23 9 23 -6 11 -20 12 -7|12101 2262 -11 -24 -6 -46 -10 4 -16 40 -26 19 -25 60 7 25 -1 25 50 83 21 24 20 31 33 13 15 12 7 0 26 -18 8 -13 -11 -15 1 -29 -22 -48 -21 -88 -24 -39 -15 -16|11089 1999 8 -11 4 -22 -19 -10 -18 -27 -19 -54 -40 -25 2 -5 -5 -3 -20 -2 -12 -14 -18 -4 -49 15 -33 17 -2 21 -4 12 3 43 61 46 -10 1 8 11 25 2 14 8 43 1 13 7 13 -2 5 -6 0 8 20 -8 0 9 6 7 24 -15|9600 5000 5600 0 -1679 0 628 0 -101 0 14 0 -16 -9 6 -31 -20 -48 -1 -7 7 -9 -16 -19 -11 -35 -74 -53 -37 -51 -41 -32 -20 -32 -5 -20 -13 -8 -10 -21 -42 -43 -89 -65 -55 -50 -11 -18 -27 -12 -34 -40 -5 -14 -22 -14 -13 -16 -112 -58 -85 -25 -10 2 -6 9 -14 -2 -15 9 -41 0 1 43 -36 -21 -8 0 14 18 -7 2 -14 -5 -64 -62 -45 3 12 -14 -10 -19 -9 -6 -18 3 -22 -12 -48 -47 -7 -11 8 -30 -6 -18 3 -19 -3 -7 -37 -13 -23 -24 -41 -17 -19 -19 -21 -9 -33 -4 -10 -10 -30 -12 -4 -8 -1 -32 -10 -1 -2 -16 39 -13 18 -18 36 -22 29 -50 72 -91 13 -53 -8 -42 2 -27 5 -4 11 4 -15 -55 -21 -32 -23 -8 -47 0 -9 -8 2 -15 -35 6 -5 9 -33 -6 -7 -7 10 -11 -2 -6 -9 -3 -11 15 -12 -2 -1 -8 9 -11 -16 -17 -15 9 9 11 -1 10 -22 -15 -13 -17 -14 7 -15 -11 -3 -8 -5 -1 -5 18 -21 18 3 5 23 -2 -6 6 12 6 -17 0 -13 33 20 35 13 7 -13 4 0 4 23 12 3 10 -10 5 4 9 -15 16 1 31 -6 21 -10 -4 -21 4 -2 8 6 10 27 14 9 1 20 -7 9 -13 11 12 -11 4 -13 21 5 11 -14 15 1 10 -10 17 7 6 -26 10 -17 -5 -8 -9 -7 13 -11 0 -17 12 -8 -3 -11 -15 -22 -9 -5 12 -32 9 26 13 -4 2 -52 5 19 10 0 11 19 22 24 10 24 3 -38 12 -1 6 25 42 -5 24 -26 6 -32 17 -5 -11 -9 -4 -8 18 -21 12 0 10 -24 -17 -35 -2 -11 6 -7 -9 -23 -3 -12 -7 -39 -9 -51 -23 -35 -32 -12 -5 -18 0 -5 -5 2 -9 -33 -5 -16 -8 -5 19 57 19 -5 11 19 17 -54 0 -1 16 25 9 -5 12 5 9 28 10 39 41 7 14 1 4 -13 15 -28 15 -3 13 -10 -12 -55 5 -41 -31 -29 -36 -89 -33 -20 -15 -13 -19 -4 -15 -24 -23 -35 0 -33 -11 -26 16 -26 -10 -23 -44 10 -27 12 -11 24 -13 53 -8 26 3 14 -9 15 -34 -10 -6 -4 -31 16 -13 34 -7 31 2 13 10 -1 10 43 27 -5 6 49 15 30 -10 17 -13 17 -2 25 -12 32 -2 10 9 28 -13 33 0 -10 -8 2 -14 -14 -11 7 -7 0 -5 -18 -12 -10 2 -8 11 -23 0 -88 -35 -24 2 8 -19 -11 2 -7 -5 -3 -24 -4 -4 -25 -8 -6 6 0 12 -15 -3 -8 -8 8 -10 11 -4 -23 -12 -8 -12 -26 -15 -29 -29 -8 -19 -13 -10 -5 -16 3 -10 15 0 23 -17 38 -13 31 -18 24 -63 36 -62 3 -18 -4 -18 48 -23 6 -6 0 -16 5 -6 23 -10 15 -15 4 -20 -11 0 -41 16 -38 1 -18 16 -27 8 -49 -17 16 -3 31 11 21 -4 8 -16 41 -19 15 -15 31 -16 13 -16 9 -24 -46 -13 -42 -23 -10 -17 -8 -4 -37 4 -25 -15 30 6 13 -17 28 3 25 14 10 0 17 -7 25 -25 40 -11 -57 -39 18 3 20 12 5 -2 3 -12 -5 -36 -7 0 -13 13 -23 -7 -4 -6 22 -12 1 -6 -4 -3 -10 1 12 -8 -3 -8 -16 -13 14 -35 -10 3 -24 -10 -5 13 -7 -2 -19 -29 -21 -3 8 -12 -24 -31 2 -17 -23 -25 -10 -6 -14 -21 -5 -22 -12 -8 -9 2 -5 24 -12 -12 -12 6 5 -17 15 -7 9 -22 -42 -28 -32 7 19 -17 29 5 3 -8 -11 -33 8 -20 -3 -2 -17 9 -24 -1 -4 -4 3 -6 12 -12 -31 -2 -7 -8 4 -13 -4 -7 -27 -9 8 -9 -6 -13 -36 -5 -21 6 -8 -7 0 -8 -17 -1 4 -7 15 -2 3 -13 -22 -24 -10 0 -11 -17 -16 0 -4 -5 3 -5 -9 -15 -4 12 -4 0 -21 -13 -17 7 -5 -20 -23 -10 7 -7 -16 -10 -2 -17 -5 -6 -22 3 -9 -9 -31 -9 -21 5 -8 -3 -6 -10 -12 0 -18 10 -35 -20 -10 1 -4 11 -6 1 -11 -13 1 -9 -21 6 -7 -5 7 -14 -7 -10 -37 10 11 11 -18 10 -21 25 -3 16 3 11 -10 -3 -7 -5 -1 -11 -11 -3 22 -32 0 -19 4 -5 -4 -13 -40 -14 -6 13 -8 -9 -6 -21 -5 -3 -9 7 -22 -17 -17 10 1 8 -7 2 3 -18 -9 -6 -36 11 -7 -13 -9 0 -18 -16 -28 -7 -30 2 -2 -8 -23 -4 -20 -18 -11 2 -5 11 -3 -17 -18 -13 -4 -10 2 -8 18 -2 3 -5 -8 -12 20 -15 -6 -16 -10 -7 -23 -3 -18 3 -5 12 9 -1 -1 5 -11 6 -7 11 2 9 -15 21 5 13 -3 8 10 21 14 4 1 10 -10 0 -7 8 -7 -3 -10 14 -7 2 2 -15 -19 -9 -27 -1 5 10 -3 5 -33 4 -16 14 -2 13 -11 0 2 -27 -5 -2 -13 8 -7 -13 -44 -6 -10 -9 -30 -13 -6 -23 -19 -10 -9 5 -18 -5 -21 5 7 -26 -20 -21 2 -14 -5 -10 -35 -30 -19 -5 -17 -35 -2 -30 -17 -32 27 -47 61 -55 -4 -8 2 -15 -13 5 17 -11 22 -29 38 -31 6 -16 55 -41 10 -17 20 1 18 -24 6 0 2 -10 29 -41 24 -20 12 -38 15 -28 0 -17 21 -69 -1 -9 -4 8 2 -57 15 -32 3 -36 -12 15 -11 -10 9 -26 -10 2 1 -34 4 -7 -647 0 -19 20 -6 -9 -20 14 -8 14 -3 -6 -20 20 -31 16 -28 -7 -35 5 -14 -5 -5 3 -4 7 10 71 -36 14 -6 -6 -31 -3 -21 -13 -3 -11 10 -20 -13 -35 5 -34 -8 -30 -9 -5 -68 0 513 0 -606 0 65 0 -26 0 7 0 1 23 -10 1 8 11 -6 9 4 22 -9 50 -32 57 -1 20 -4 5 -5 -33 -4 6 -1 45 -10 17 -9 32 2 5 9 -5 -8 11 -7 -2 -6 12 -10 102 -13 14 6 23 -1 21 9 11 -34 -5 -17 37 -1 21 -35 30 6 -9 -6 -11 6 -17 -10 -25 -19 -22 -11 -5 -15 1 -8 8 -3 17 -6 0 5 -20 8 -13 -28 -10 -4 -17 0 -45 0 787 0 -1159 0 1811 0 1989 5600 0 -5600 0|12435 1363 -2 -6 -8 2 -8 -6 -11 8 -2 5 8 13 3 24 7 5 20 -21 -2 -19 -5 -5|12203 1500 2 -3 -8 -8 5 -13 -3 -10 -8 1 1 4 0 9 -10 16 2 8 13 1 6 -5|14969 4564 -24 -5 22 25 13 4 16 14 39 19 20 0 -32 -20 -3 -8 -51 -29|14860 4532 -34 -10 -35 -23 -25 -1 -10 -14 -25 -16 -10 -13 -31 -15 7 17 17 9 1 11 41 29 32 17 4 15 14 -12 26 2 29 20 16 5 6 -4 -3 -8 4 -5 -24 -4|14621 4450 15 -8 21 2 -5 -7 -41 -12 -20 -15 -14 -16 -18 -9 -4 -19 -11 8 2 13 29 20 36 43 10 0|12826 2665 -39 -21 3 -11 -11 -7 1 -11 -7 -5 -8 -1 0 7 8 15 0 12 20 13 -2 13 14 -5 5 3 16 21 7 -7 -7 -16|12945 2821 -8 -8 -21 12 42 21 11 6 2 -9 -25 -16 -1 -6|13062 3026 -17 0 -6 13 11 8 17 -10 -5 -11|13096 3040 -9 -1 0 5 17 38 4 -3 -2 -15 -10 -24|12867 3278 17 -2 5 -11 -7 0 -7 -6 -9 4 1 15|13008 3223 -8 -4 -4 5 6 5 -4 6 3 17 16 2 3 -20 -12 -11|13834 3782 -11 1 5 2 4 12 -7 2 6 17 19 16 -5 -24 12 -1 -7 -17 -16 -8|13493 3429 -11 -9 -14 5 -1 4 16 18 17 7 -9 -14 2 -11|12908 3284 -8 11 11 18 1 -6 6 -8 -10 -15|12928 3412 -7 -4 -2 6 2 18 13 -4 -6 -16|12939 3435 -2 -4 -10 6 6 24 12 8 3 -15 -10 -12 1 -7|12874 3480 -9 -6 -13 8 -3 4 9 7 14 8 2 -21|12807 3481 -1 -10 -8 -1 -4 7 -6 -4 -4 8 -1 7 8 4 13 -4 3 -7|12633 3322 -9 0 -6 6 2 9 14 9 35 9 21 -3 3 -8 -6 -10 -29 -10 -25 -2|12623 3437 -12 3 12 13 12 2 3 -5 -15 -13|12652 3774 -1 -14 -10 5 -4 12 4 5 11 -8|12186 3149 -8 -3 -44 18 -13 17 25 -5 12 -12 28 -15|12230 2996 -27 5 -6 13 31 -7 4 -4 -2 -7|11982 2546 -7 -5 -5 2 0 16 8 6 6 -6 -2 -13';
+let _land; function landRings(){ if(!_land) _land=LAND.split('|').map(r=>{const a=r.split(' ').map(Number),o=[];let x=0,y=0;for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([x/100,y/100]);}return o;}); return _land; }
+const AIRPORT_CITY={pvg:'shanghai',hkg:'hong kong',narita:'tokyo',haneda:'tokyo',kansai:'osaka',kix:'osaka',incheon:'seoul'};
+function routeData(){
+  const days=tripDays(), pts=[]; let viaMel=false;
   days.forEach((d,i)=>{ for(const e of dayEvents(d)){ const it=e.it;
-      const cands = it.type==='hotel'?[it.city||it.title]:(e.kind==='arrive'?[it.to]:[it.from,it.to,it.city]);
-      for(const c of cands){ const m=cityOf(c); if(m&&m.key!=='melbourne') pts.push({d,i,...m}); } } });
-  const seq=pts.filter((p,k)=>!k||p.key!==pts[k-1].key||p.i!==pts[k-1].i);
-  if(!seq.length) return `<div class="card muted small">The route map draws itself once your bookings have city names in them.</div>`;
-  const lons=seq.map(p=>p.ll[0]), lats=seq.map(p=>p.ll[1]);
-  let [x0,x1,y0,y1]=[Math.min(...lons),Math.max(...lons),Math.min(...lats),Math.max(...lats)];
-  const padX=Math.max(1.5,(x1-x0)*.12), padY=Math.max(1.2,(y1-y0)*.12); x0-=padX;x1+=padX;y0-=padY;y1+=padY;
-  const W=340, H=Math.max(200,Math.min(420,W*(y1-y0)/(x1-x0)*1.15));
+      const cands = it.type==='hotel'?[it.city||it.title]:(e.kind==='arrive'||e.kind==='return'?[it.to]:(it.type==='car'||(it.end&&dPart(it.end)!==d)?[it.from]:[it.from,it.to,it.city]));
+      for(const c of cands){ let m=cityOf(c); if(!m) continue; if(m.key==='melbourne'){viaMel=true;continue;}
+        const ck=AIRPORT_CITY[m.key]; if(ck&&CITY[ck]) m={key:ck,ll:CITY[ck]}; pts.push({d,i,...m}); } } });
+  const seq=pts.filter((p,k)=>!k||p.key!==pts[k-1].key);
+  const nights={}; for(const d of days){const h=sleepingAt(d); let m=h&&cityOf(h.city||h.title); if(m){const ck=AIRPORT_CITY[m.key]; if(ck) m={key:ck,ll:CITY[ck]}; nights[m.key]=nights[m.key]||{n:0}; nights[m.key].n++;}}
+  return {days,seq,nights,viaMel};
+}
+function drawMap(R,box,opt={}){
+  let [x0,x1,y0,y1]=box; const W=340;
+  const k=Math.cos(((y0+y1)/2)*Math.PI/180);
+  // keep a sensible shape: between 0.6 and 1.25 of the width
+  let asp=(y1-y0)/((x1-x0)*k); if(asp<.6){const c=(y0+y1)/2,h=(x1-x0)*k*.6/2;y0=c-h;y1=c+h;} if(asp>1.25){const c=(x0+x1)/2,w=(y1-y0)/1.25/k/2;x0=c-w;x1=c+w;}
+  const H=Math.round(W*(y1-y0)/((x1-x0)*k));
   const P=ll=>[((ll[0]-x0)/(x1-x0))*W, H-((ll[1]-y0)/(y1-y0))*H];
-  let paths=''; const used=new Set();
-  for(let k=1;k<seq.length;k++){ const a=P(seq[k-1].ll), b=P(seq[k].ll); if(a[0]===b[0]&&a[1]===b[1]) continue;
-    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18, my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
-    used.add(seq[k].i); paths+=`<path d="M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}" stroke="${DAY_COLORS[seq[k].i%DAY_COLORS.length]}" />`; }
-  const nights={}; for(const d of days){const h=sleepingAt(d); const m=h&&cityOf(h.city||h.title); if(m){nights[m.key]=nights[m.key]||{ll:m.ll,n:0,name:h.city||m.key};nights[m.key].n++;}}
-  const AIRPORTS=new Set(['pvg','hkg','narita','haneda','kansai','kix','incheon']);
-  const seen=new Set(), placed=[]; let dots='';
-  for(const p of seq){ if(seen.has(p.key)) continue; seen.add(p.key); const [x,y]=P(p.ll); const nt=nights[p.key];
-    const isAp=AIRPORTS.has(p.key)&&!nt; let lx=x+10, ly=y-8, anchor='start';
-    for(const q of placed){ if(Math.abs(q[1]-ly)<14&&Math.abs(q[0]-lx)<70){ ly=y+18; } }
-    for(const q of placed){ if(Math.abs(q[1]-ly)<14&&Math.abs(q[0]-lx)<70){ lx=x-10; ly=y+4; anchor='end'; } }
-    if(!isAp) placed.push([lx,ly]);
-    dots+=`<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nt?7:(AIRPORTS.has(p.key)?3:4.5)}" class="dot${nt?' night':''}"/>${nt?`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" class="nn">${nt.n}</text>`:''}
-      ${isAp?'':`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" class="lbl">${esc(p.key.replace(/\b\w/g,c=>c.toUpperCase()))}</text>`}</g>`; }
-  const legend=days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>D${i+1}</span>`).join('');
-  return `<div class="card mapcard"><svg viewBox="-10 -10 ${W+60} ${H+20}" role="img" aria-label="Route map">
-    <defs><filter id="sketch"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
-    <g class="routes" filter="url(#sketch)">${paths}</g>${dots}</svg>
-    <div class="legend">${legend}</div><div class="small muted">Numbers are nights slept in that city.</div></div>`;
+  const f=n=>n.toFixed(1);
+  let land=''; for(const r of landRings()){ if(!r.some(([x,y])=>x>x0-3&&x<x1+3&&y>y0-3&&y<y1+3)) continue; land+='M'+r.map(q=>P(q).map(f).join(',')).join('L')+'Z'; }
+  let paths=''; const used=new Set(), seq=R.seq;
+  for(let i=1;i<seq.length;i++){ const a=P(seq[i-1].ll), b=P(seq[i].ll); if(Math.hypot(a[0]-b[0],a[1]-b[1])<1) continue;
+    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.15, my=(a[1]+b[1])/2-(b[0]-a[0])*.15;
+    used.add(seq[i].i); paths+=`<path d="M${f(a[0])},${f(a[1])} Q${f(mx)},${f(my)} ${f(b[0])},${f(b[1])}" stroke="${DAY_COLORS[seq[i].i%DAY_COLORS.length]}"/>`; }
+  let extra='';
+  if(opt.mel&&R.viaMel&&seq.length){ const a=P(seq[0].ll); extra=`<path d="M${f(a[0])},${f(a[1]+8)} L${f(a[0])},${H-4}" class="mel"/><text x="${f(a[0]+6)}" y="${H-6}" class="lbl sm">to and from Melbourne ↓</text>`; }
+  const inView=([x,y])=>x>=-2&&x<=W+2&&y>=-2&&y<=H+2;
+  const boxes=[], seen=new Set(); let dots='', labels='';
+  const uniq=seq.filter(p=>!seen.has(p.key)&&seen.add(p.key));
+  for(const p of uniq){ const [x,y]=P(p.ll); if(inView([x,y])) boxes.push([x-7,y-7,x+7,y+7]); }
+  const hit=b=>b[0]<0||b[2]>W||b[1]<0||b[3]>H||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+  for(const p of uniq){ const [x,y]=P(p.ll); if(!inView([x,y])) continue; const nt=R.nights[p.key];
+    dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="${nt?7:4.5}" class="dot${nt?' night':''}"/>${nt?`<text x="${f(x)}" y="${f(y+3.5)}" class="nn">${nt.n}</text>`:''}`;
+    if(opt.hide&&opt.hide.has(p.key)) continue;
+    const name=p.key.replace(/\b\w/g,c=>c.toUpperCase()), w=name.length*6.4+4;
+    const cands=[[x+10,y+4,'start'],[x-10,y+4,'end'],[x,y-11,'middle'],[x,y+19,'middle'],[x+8,y-9,'start'],[x-8,y-9,'end'],[x+8,y+16,'start'],[x-8,y+16,'end']];
+    let pick=null; for(const c of cands){ const bx=c[2]==='start'?c[0]:c[2]==='end'?c[0]-w:c[0]-w/2; const bb=[bx,c[1]-10,bx+w,c[1]+3]; if(!hit(bb)){pick=c;boxes.push(bb);break;} }
+    if(!pick){ pick=cands[0]; }
+    labels+=`<text x="${f(pick[0])}" y="${f(pick[1])}" text-anchor="${pick[2]}" class="lbl">${esc(name)}</text>`; }
+  for(const n of opt.notes||[]){ const [x,y]=P(n.ll); labels+=`<text x="${f(Math.min(x,W-4))}" y="${f(y+22)}" text-anchor="end" class="lbl sm">${esc(n.text)}</text>`; }
+  const legend=R.days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>${fmtShort(d)}</span>`).join('');
+  return `${opt.title?`<div class="small muted" style="margin:2px 0 6px">${esc(opt.title)}</div>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.title||'Route map')}">
+    <defs><clipPath id="clip${opt.id}"><rect width="${W}" height="${H}" rx="10"/></clipPath><filter id="sketch${opt.id}"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
+    <g clip-path="url(#clip${opt.id})"><rect width="${W}" height="${H}" class="sea"/><path d="${land}" class="land"/>
+    <g class="routes" filter="url(#sketch${opt.id})">${paths}</g>${extra}${dots}${labels}</g></svg>
+    <div class="legend">${legend}</div>`;
+}
+function fmtShort(d){ const t=new Date(d+'T00:00'); return t.getDate()+' '+t.toLocaleString('en-AU',{month:'short'}); }
+function svgRouteMap(){
+  const R=routeData();
+  if(!R.seq.length) return `<div class="card muted small">The route map draws itself once your bookings have city names in them.</div>`;
+  const bb=ps=>{const xs=ps.map(p=>p.ll[0]),ys=ps.map(p=>p.ll[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];};
+  const pad=(b,px,py)=>[b[0]-px,b[1]+px,b[2]-py,b[3]+py];
+  let main=bb(R.seq); const sx=main[1]-main[0], sy=main[3]-main[2];
+  main=pad(main,Math.max(1.5,sx*.1),Math.max(2,sy*.14)); if(R.viaMel) main[2]-=Math.max(1.5,sy*.08);
+  const byCountry={}; for(const it of S.items){ if(it.type!=='hotel'||!it.country) continue; const m=cityOf(it.city||it.title); if(m) (byCountry[it.country]=byCountry[it.country]||new Map()).set(m.key,{key:m.key,ll:m.ll}); }
+  const NAMES={CN:'China',JP:'Japan',KR:'Korea',HK:'Hong Kong'};
+  let zoom='', hide=new Set(), notes=[];
+  for(const [c,mp] of Object.entries(byCountry)){ const ps=[...mp.values()]; if(ps.length<3) continue;
+    const b=bb(ps), w=b[1]-b[0], hh=b[3]-b[2]; if(Math.max(w,hh)>Math.max(sx,sy)*.4) continue;
+    zoom+=`<div style="height:14px"></div>`+drawMap(R,pad(b,Math.max(.5,w*.15),Math.max(.5,hh*.15)),{id:c,title:`${NAMES[c]||c} close-up`});
+    for(const q of ps) hide.add(q.key); for(const q of R.seq){ if(q.ll[0]>=b[0]-.3&&q.ll[0]<=b[1]+.3&&q.ll[1]>=b[2]-.3&&q.ll[1]<=b[3]+.3) hide.add(q.key); }
+    notes.push({ll:[(b[0]+b[1])/2,b[2]],text:`${NAMES[c]||c}: see close-up`}); }
+  let h=`<div class="card mapcard">${drawMap(R,main,{id:'m',mel:true,hide,notes})}${zoom}`;
+  return h+`<div class="small muted">Numbers are nights slept in that city. Colours show the day you travel.</div></div>`;
 }
 
 const DEFAULT_TODOS=[
