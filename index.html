@@ -96,6 +96,42 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .exp .amt small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+/* ---------- motion ---------- */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in:cubic-bezier(.32,0,.67,0);--ease-io:cubic-bezier(.645,.045,.355,1);--ease-back:cubic-bezier(.34,1.56,.64,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheetOut{from{transform:none}to{transform:translateY(100%)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes tabPop{0%{transform:scale(1)}40%{transform:scale(1.18) translateY(-2px)}100%{transform:scale(1)}}
+#view.enter{animation:viewIn 280ms var(--ease-out) both}
+#view.enter .card,#view.enter h2{animation:rise 360ms var(--ease-out) both;animation-delay:calc(min(var(--i,0),10) * 35ms + 40ms)}
+.card,.btn,.chip,nav button,.stat,.jump a{transition:transform 120ms ease-out,box-shadow 200ms var(--ease-out),background-color 150ms ease}
+button.card:active,.btn:active,.chip:active,.stat:active,.jump a:active{transform:scale(.97)}
+nav button:active span{transform:scale(.9)}
+nav button span{transition:transform 150ms ease-out}
+nav button.on span{animation:tabPop 360ms var(--ease-back)}
+@media (hover:hover){button.card:hover,.card.bk:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(0,0,0,.10)}}
+dialog[open]{animation:sheetIn 300ms var(--ease-out)}
+dialog[open]::backdrop{animation:fadeIn 300ms ease-out}
+dialog.closing{animation:sheetOut 190ms var(--ease-in) forwards}
+dialog.closing::backdrop{animation:fadeOut 190ms ease-in forwards}
+.toast{transform:translate(-50%,14px) scale(.96);transition:opacity 180ms ease-in,transform 180ms var(--ease-in)}
+.toast.show{transform:translate(-50%,0) scale(1);transition:opacity 220ms ease-out,transform 320ms var(--ease-back)}
+.todo input{transition:transform 150ms var(--ease-back)}
+.todo input:checked{animation:pop 260ms var(--ease-back)}
+.todo span{transition:opacity 200ms ease,color 200ms ease}
+.mapcard.draw .routes path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 700ms var(--ease-io) forwards;animation-delay:calc(var(--i,0) * 90ms + 150ms)}
+.mapcard.draw .dot,.mapcard.draw .nn{transform-box:fill-box;transform-origin:center;animation:pop 380ms var(--ease-back) both;animation-delay:calc(var(--i,0) * 60ms + 200ms)}
+.mapcard.draw .lbl{animation:fadeIn 400ms ease-out both;animation-delay:calc(var(--i,0) * 60ms + 350ms)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+  #view.enter{animation:fadeIn 150ms linear both!important}
+  .mapcard.draw .routes path{stroke-dasharray:none;stroke-dashoffset:0}
+}
 .review-day{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
 .review-day .photos{grid-template-columns:repeat(2,1fr)}
 .hero{padding:4px 0 10px}
@@ -164,7 +200,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='9';
+const APP_VERSION='10';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -313,8 +349,14 @@ function render(){
   v.innerHTML=({home:vHome,today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
   hydratePhotos(v);
   if(S.tab==='home'){hydrateHome();tickCountdown();}
-  if(lastTab!==S.tab) window.scrollTo(0,0);
+  if(lastTab!==S.tab){ window.scrollTo(0,0); animateIn(v); }
   lastTab=S.tab;
+}
+function animateIn(v){
+  [...v.querySelectorAll(':scope > .card, :scope > h2, :scope > div > .card')].slice(0,12).forEach((el,i)=>el.style.setProperty('--i',i));
+  v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+  v.querySelectorAll('.mapcard').forEach(m=>m.classList.add('draw'));
+  clearTimeout(animateIn._t); animateIn._t=setTimeout(()=>{v.classList.remove('enter');v.querySelectorAll('.mapcard').forEach(m=>m.classList.remove('draw'));},4200);
 }
 async function hydratePhotos(root){
   for(const img of root.querySelectorAll('img[data-pid]')){
@@ -430,25 +472,25 @@ function drawMap(R,box,opt={}){
   const P=ll=>[((ll[0]-x0)/(x1-x0))*W, H-((ll[1]-y0)/(y1-y0))*H];
   const f=n=>n.toFixed(1);
   let land=''; for(const r of landRings()){ if(!r.some(([x,y])=>x>x0-3&&x<x1+3&&y>y0-3&&y<y1+3)) continue; land+='M'+r.map(q=>P(q).map(f).join(',')).join('L')+'Z'; }
-  let paths=''; const used=new Set(), seq=R.seq;
+  let paths='', pathN=0; const used=new Set(), seq=R.seq;
   for(let i=1;i<seq.length;i++){ const a=P(seq[i-1].ll), b=P(seq[i].ll); if(Math.hypot(a[0]-b[0],a[1]-b[1])<1) continue;
     const mx=(a[0]+b[0])/2+(b[1]-a[1])*.15, my=(a[1]+b[1])/2-(b[0]-a[0])*.15;
-    used.add(seq[i].i); paths+=`<path d="M${f(a[0])},${f(a[1])} Q${f(mx)},${f(my)} ${f(b[0])},${f(b[1])}" stroke="${DAY_COLORS[seq[i].i%DAY_COLORS.length]}"/>`; }
+    used.add(seq[i].i); paths+=`<path d="M${f(a[0])},${f(a[1])} Q${f(mx)},${f(my)} ${f(b[0])},${f(b[1])}" stroke="${DAY_COLORS[seq[i].i%DAY_COLORS.length]}" pathLength="1" style="--i:${pathN++}"/>`; }
   let extra='';
   if(opt.mel&&R.viaMel&&seq.length){ const a=P(seq[0].ll); extra=`<path d="M${f(a[0])},${f(a[1]+8)} L${f(a[0])},${H-4}" class="mel"/><text x="${f(a[0]+6)}" y="${H-6}" class="lbl sm">to and from Melbourne ↓</text>`; }
   const inView=([x,y])=>x>=-2&&x<=W+2&&y>=-2&&y<=H+2;
-  const boxes=[], seen=new Set(); let dots='', labels='';
+  const boxes=[], seen=new Set(); let dots='', labels='', dotN=0;
   const uniq=seq.filter(p=>!seen.has(p.key)&&seen.add(p.key));
   for(const p of uniq){ const [x,y]=P(p.ll); if(inView([x,y])) boxes.push([x-7,y-7,x+7,y+7]); }
   const hit=b=>b[0]<0||b[2]>W||b[1]<0||b[3]>H||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
   for(const p of uniq){ const [x,y]=P(p.ll); if(!inView([x,y])) continue; const nt=R.nights[p.key];
-    dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="${nt?7:4.5}" class="dot${nt?' night':''}"/>${nt?`<text x="${f(x)}" y="${f(y+3.5)}" class="nn">${nt.n}</text>`:''}`;
+    const di=dotN++; dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="${nt?7:4.5}" class="dot${nt?' night':''}" style="--i:${di}"/>${nt?`<text x="${f(x)}" y="${f(y+3.5)}" class="nn" style="--i:${di}">${nt.n}</text>`:''}`;
     if(opt.hide&&opt.hide.has(p.key)) continue;
     const name=p.key.replace(/\b\w/g,c=>c.toUpperCase()), w=name.length*6.4+4;
     const cands=[[x+10,y+4,'start'],[x-10,y+4,'end'],[x,y-11,'middle'],[x,y+19,'middle'],[x+8,y-9,'start'],[x-8,y-9,'end'],[x+8,y+16,'start'],[x-8,y+16,'end']];
     let pick=null; for(const c of cands){ const bx=c[2]==='start'?c[0]:c[2]==='end'?c[0]-w:c[0]-w/2; const bb=[bx,c[1]-10,bx+w,c[1]+3]; if(!hit(bb)){pick=c;boxes.push(bb);break;} }
     if(!pick){ pick=cands[0]; }
-    labels+=`<text x="${f(pick[0])}" y="${f(pick[1])}" text-anchor="${pick[2]}" class="lbl">${esc(name)}</text>`; }
+    labels+=`<text x="${f(pick[0])}" y="${f(pick[1])}" text-anchor="${pick[2]}" class="lbl" style="--i:${dotN-1}">${esc(name)}</text>`; }
   for(const n of opt.notes||[]){ const [x,y]=P(n.ll); const left=x<W/2; labels+=`<text x="${f(left?Math.max(x-20,4):Math.min(x+20,W-4))}" y="${f(Math.min(y+24,H-6))}" text-anchor="${left?'start':'end'}" class="lbl sm">${esc(n.text)}</text>`; }
   const legend=R.days.map((d,i)=>!used.has(i)?'':`<span><i style="background:${DAY_COLORS[i%DAY_COLORS.length]}"></i>${fmtShort(d)}</span>`).join('');
   return `${opt.title?`<div class="small muted" style="margin:2px 0 6px">${esc(opt.title)}</div>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.title||'Route map')}">
@@ -677,8 +719,10 @@ function vReview(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){$('#sheet').innerHTML=html;const d=$('#dlg');if(!d.open)d.showModal();hydratePhotos($('#sheet'));}
-function closeSheet(){$('#dlg').close();}
+function openSheet(html){$('#sheet').innerHTML=html;const d=$('#dlg'); if(d.classList.contains('closing')){clearTimeout(closeSheet._t);d.classList.remove('closing');}if(!d.open)d.showModal();hydratePhotos($('#sheet'));}
+function closeSheet(){const d=$('#dlg'); if(!d.open||d.classList.contains('closing')) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.close();return;}
+  d.classList.add('closing'); closeSheet._t=setTimeout(()=>{d.classList.remove('closing'); d.close();},185);}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeSheet();});
 
 function itemDetail(id){
