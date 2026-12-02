@@ -200,7 +200,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='10';
+const APP_VERSION='11';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -456,7 +456,7 @@ const AIRPORT_CITY={pvg:'shanghai',hkg:'hong kong',narita:'tokyo',haneda:'tokyo'
 function routeData(){
   const days=tripDays(), pts=[]; let viaMel=false;
   days.forEach((d,i)=>{ for(const e of dayEvents(d)){ const it=e.it;
-      const cands = it.type==='hotel'?[it.city||it.title]:(e.kind==='arrive'||e.kind==='return'?[it.to]:(it.type==='car'||(it.end&&dPart(it.end)!==d)?[it.from]:[it.from,it.to,it.city]));
+      const cands = it.type==='hotel'||(it.type==='transport'&&it.city)?[it.city||it.title]:(e.kind==='arrive'||e.kind==='return'?[it.to]:(it.type==='car'||(it.end&&dPart(it.end)!==d)?[it.from]:[it.from,it.to,it.city]));
       for(const c of cands){ let m=cityOf(c); if(!m) continue; if(m.key==='melbourne'){viaMel=true;continue;}
         const ck=AIRPORT_CITY[m.key]; if(ck&&CITY[ck]) m={key:ck,ll:CITY[ck]}; pts.push({d,i,...m}); } } });
   const seq=pts.filter((p,k)=>!k||p.key!==pts[k-1].key);
@@ -484,7 +484,8 @@ function drawMap(R,box,opt={}){
   for(const p of uniq){ const [x,y]=P(p.ll); if(inView([x,y])) boxes.push([x-7,y-7,x+7,y+7]); }
   const hit=b=>b[0]<0||b[2]>W||b[1]<0||b[3]>H||boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
   for(const p of uniq){ const [x,y]=P(p.ll); if(!inView([x,y])) continue; const nt=R.nights[p.key];
-    const di=dotN++; dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="${nt?7:4.5}" class="dot${nt?' night':''}" style="--i:${di}"/>${nt?`<text x="${f(x)}" y="${f(y+3.5)}" class="nn" style="--i:${di}">${nt.n}</text>`:''}`;
+    const di=dotN++; if(opt.hide&&opt.hide.has(p.key)){ dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="3" class="dot night" style="--i:${di}"/>`; continue; }
+    dots+=`<circle cx="${f(x)}" cy="${f(y)}" r="${nt?7:4.5}" class="dot${nt?' night':''}" style="--i:${di}"/>${nt?`<text x="${f(x)}" y="${f(y+3.5)}" class="nn" style="--i:${di}">${nt.n}</text>`:''}`;
     if(opt.hide&&opt.hide.has(p.key)) continue;
     const name=p.key.replace(/\b\w/g,c=>c.toUpperCase()), w=name.length*6.4+4;
     const cands=[[x+10,y+4,'start'],[x-10,y+4,'end'],[x,y-11,'middle'],[x,y+19,'middle'],[x+8,y-9,'start'],[x-8,y-9,'end'],[x+8,y+16,'start'],[x-8,y+16,'end']];
