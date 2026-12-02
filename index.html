@@ -201,7 +201,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='12';
+const APP_VERSION='14';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -247,8 +247,8 @@ const rq = r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()
 const store = (s,m='readonly')=>db.transaction(s,m).objectStore(s);
 const dbAll = s=>rq(store(s).getAll());
 const dbGet = (s,id)=>rq(store(s).get(id));
-const dbPut = (s,v)=>rq(store(s,'readwrite').put(v));
-const dbDel = (s,id)=>rq(store(s,'readwrite').delete(id));
+const _put = (s,v)=>rq(store(s,'readwrite').put(v));
+const _del = (s,id)=>rq(store(s,'readwrite').delete(id));
 const dbClear = s=>rq(store(s,'readwrite').clear());
 
 /* ---------- state ---------- */
@@ -332,6 +332,14 @@ const ZH={
 'Tell your bank you are travelling; carry two cards':'告诉银行你要出国，带两张卡',
 '@Add a to-do':'添加待办','@Add photos':'添加照片','@What happened today? Food, people, funny moments…':'今天发生了什么？美食、人、趣事…','@e.g. Alex, Sam':'例如：小明, 小红','@e.g. KTX Seoul → Busan':'例如：KTX 首尔 → 釜山','@e.g. ramen at Ichiran':'例如：一兰拉面','@Add a caption for the blog':'给博客写个说明','@Route map':'路线图','@China close-up':'中国放大图','@Japan close-up':'日本放大图','@Remove':'删除',
 'GMT+8 (China, HK)':'GMT+8（中国、香港）','GMT+9 (Korea, Japan)':'GMT+9（韩国、日本）','GMT+11 (Melbourne, summer)':'GMT+11（墨尔本夏令时）','GMT+10 (Melbourne, winter)':'GMT+10（墨尔本冬令时）',
+'Sync between phones':'手机同步','🔄 Sync now':'🔄 立即同步','📤 Share sync code':'📤 分享同步码','Turn off sync':'关闭同步','Join':'加入','Start sync':'开始同步',
+'Bookings, to-dos and spending sync with everyone who has this trip\'s sync code. Photos and journal notes stay on each phone.':'预订、待办和花费会和所有有同步码的手机同步。照片和日记只留在各自手机上。',
+'Keep this phone and your travel partner\'s phone in step automatically. Works offline and catches up when online.':'自动让你和旅伴的手机保持一致。离线也能用，联网后自动补上。',
+'Join with a sync code (from the other phone)':'用同步码加入（从另一部手机获取）','Set up a new sync (first phone only)':'设置新的同步（只在第一部手机上）','Supabase Project URL':'Supabase 项目网址','Publishable (anon) key':'Publishable（anon）密钥',
+'Syncing…':'同步中…','Not synced yet':'还没同步','Offline. Changes will sync when you are back online.':'离线中，联网后会自动同步。','Synced':'已同步','Synced, updates received':'已同步，收到更新','Connecting…':'连接中…',
+'Sync started. Share the sync code with the other phone.':'同步已开启。把同步码分享给另一部手机。','Joined. Your trip is syncing.':'已加入，行程正在同步。','Sync code copied':'同步码已复制',
+'Turn off sync on this phone? Your data stays here.':'在这部手机上关闭同步？数据会保留。','That is not a sync code':'这不是同步码',
+'The trip_docs table was not found. Run the setup SQL first.':'找不到 trip_docs 表，请先运行设置SQL。','The Project URL should look like https://xxxx.supabase.co':'项目网址应该像 https://xxxx.supabase.co','That key looks too short':'密钥好像太短了',
 'Language':'语言','✓ This phone has agreed to keep the app\'s data.':'✓ 本机已同意永久保存App数据。'
 };
 const ZH_RULES=[
@@ -360,6 +368,10 @@ const ZH_RULES=[
  [/, (\d+) removed/,(m,a)=>`，删除${a}项`],
  [/, (\d+) kept/,(m,a)=>`，保留${a}项`],
  [/^Last backup: /,()=>'上次备份：'],
+ [/^✓ Last synced (.*)$/,(m,a)=>`✓ 上次同步 ${a}`],
+ [/ · (\d+) changes? waiting$/,(m,a)=>` · ${a}项待上传`],
+ [/^⚠️ Last sync failed: /,()=>'⚠️ 上次同步失败：'],
+ [/^Sync failed: /,()=>'同步失败：'],
  [/^Everything lives only on this phone \((.*?) of photos\)\. Make a backup every few days when you have wifi, and AirDrop it or save it to Files\.$/,(m,a)=>`所有数据只存在这部手机上（照片${a}）。有WiFi时每隔几天备份一次，用AirDrop发出或存到"文件"。`],
  [/^Saved (.+)$/,(m,a)=>`已保存 ${a}`],
  [/^Adding (\d+) photos?…$/,(m,a)=>`正在添加${a}张照片…`],
@@ -381,6 +393,135 @@ function i18n(root){
   for(const x of list){ if(x.parentElement&&x.parentElement.closest('script,style,.local,.notr')) continue; const v=tr(x.nodeValue); if(v!==x.nodeValue) x.nodeValue=v; }
   root.querySelectorAll('[placeholder],[aria-label]').forEach(e=>{for(const a of ['placeholder','aria-label']){const v=e.getAttribute(a); if(v&&ZH['@'+v]) e.setAttribute(a,ZH['@'+v]);}});
 }
+/* ---------- sync between phones (Supabase REST, offline-first) ---------- */
+const SYNC_KINDS={items:'item',expenses:'expense'};
+const SY={cfg:null,busy:false,timer:null,status:'',err:''};
+async function syncCfg(){ if(!SY.cfg) SY.cfg=await dbGet('meta','sync')||null; return SY.cfg; }
+async function syncSave(){ if(SY.cfg) await _put('meta',SY.cfg); }
+function syncOn(){ return !!(SY.cfg&&SY.cfg.url&&SY.cfg.key&&SY.cfg.trip); }
+async function syncQueue(kind,id,data,deleted){
+  const c=await syncCfg(); if(!c||!c.trip) return;
+  c.outbox=(c.outbox||[]).filter(o=>!(o.kind===kind&&o.id===id)); c.outbox.push({kind,id,data,deleted:!!deleted});
+  await syncSave(); syncSoon();
+}
+// capture local changes, then write
+async function dbPut(s,v){
+  if(SYNC_KINDS[s]&&v&&v.id){ v._u=Date.now(); await syncQueue(SYNC_KINDS[s],v.id,v,false); }
+  else if(s==='meta'&&v&&v.id==='todos'){
+    const c=await syncCfg();
+    if(c&&c.trip){ const old=(await dbGet('meta','todos'))||{list:[]}; const om=new Map(old.list.map(x=>[x.id,x])); const now=Date.now();
+      v.list.forEach((x,i)=>{ x.ord=x.ord??i; const o=om.get(x.id); if(!o||JSON.stringify({...o,_u:0})!==JSON.stringify({...x,_u:0})){ x._u=now; c.outbox=(c.outbox||[]).filter(q=>!(q.kind==='todo'&&q.id===x.id)); c.outbox.push({kind:'todo',id:x.id,data:x,deleted:false}); } om.delete(x.id); });
+      for(const id of om.keys()){ c.outbox=(c.outbox||[]).filter(q=>!(q.kind==='todo'&&q.id===id)); c.outbox.push({kind:'todo',id,data:{_u:now},deleted:true}); }
+      await syncSave(); syncSoon(); }
+  }
+  return _put(s,v);
+}
+async function dbDel(s,id){ if(SYNC_KINDS[s]) await syncQueue(SYNC_KINDS[s],id,{_u:Date.now()},true); return _del(s,id); }
+function syncSoon(ms=2500){ clearTimeout(SY.timer); SY.timer=setTimeout(()=>syncNow(),ms); }
+function syncHeaders(c,extra={}){ return Object.assign({'apikey':c.key,'Authorization':'Bearer '+c.key,'x-trip-code':c.trip,'Content-Type':'application/json'},extra); }
+async function syncNow(manual){
+  const c=await syncCfg(); if(!syncOn()||SY.busy) return; if(!navigator.onLine){ SY.status='offline'; syncPaint(); return; }
+  SY.busy=true; SY.err=''; syncPaint(); let changed=false;
+  try{
+    const base=c.url.replace(/\/+$/,'')+'/rest/v1/trip_docs';
+    // push
+    const out=(c.outbox||[]).slice();
+    if(out.length){
+      const rows=out.map(o=>({trip:c.trip,kind:o.kind,id:o.id,data:o.data,deleted:o.deleted}));
+      const r=await fetch(base+'?on_conflict=trip,kind,id',{method:'POST',headers:syncHeaders(c,{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
+      if(!r.ok) throw new Error('Upload '+r.status+' '+(await r.text()).slice(0,140));
+      const sent=new Set(out.map(o=>o.kind+'|'+o.id+'|'+(o.data&&o.data._u)));
+      c.outbox=(c.outbox||[]).filter(o=>!sent.has(o.kind+'|'+o.id+'|'+(o.data&&o.data._u))); await syncSave();
+    }
+    // pull (small overlap so nothing is missed; applying twice is harmless)
+    let since=c.lastPull?new Date(new Date(c.lastPull).getTime()-10000).toISOString():'1970-01-01T00:00:00Z';
+    for(let page=0;page<20;page++){
+      const q=`?select=kind,id,data,deleted,updated_at&trip=eq.${encodeURIComponent(c.trip)}&updated_at=gt.${encodeURIComponent(since)}&order=updated_at.asc&limit=500`;
+      const r=await fetch(base+q,{headers:syncHeaders(c)}); if(!r.ok) throw new Error('Download '+r.status+' '+(await r.text()).slice(0,140));
+      const rows=await r.json();
+      for(const row of rows){ if(await syncApply(row)) changed=true; }
+      if(rows.length){ since=rows[rows.length-1].updated_at; c.lastPull=since; }
+      if(rows.length<500) break;
+    }
+    c.lastSync=Date.now(); await syncSave(); SY.status='ok';
+    if(manual) toast(changed?'Synced, updates received':'Synced');
+  }catch(e){ SY.status='error'; SY.err=String(e.message||e); if(manual) toast('Sync failed: '+SY.err); }
+  SY.busy=false;
+  if(changed){ await loadAll(); render(); } else syncPaint();
+}
+async function syncApply(row){
+  const d=row.data||{}, ru=d._u||0;
+  if(row.kind==='todo'){
+    const t=await getTodos(); const i=t.list.findIndex(x=>x.id===row.id); const cur=i>=0?t.list[i]:null;
+    if(cur&&(cur._u||0)>ru) return false;
+    if(row.deleted){ if(i<0) return false; t.list.splice(i,1); }
+    else { if(cur&&JSON.stringify(cur)===JSON.stringify(d)) return false; if(i>=0) t.list[i]=d; else { t.list.push(d); t.list.sort((a,b)=>(a.ord??1e9)-(b.ord??1e9)); } }
+    // the same to-do created on both phones: keep the one with the smaller id everywhere
+    const byText=new Map(), drop=[];
+    for(const x of t.list){ const k=(x.text||'').trim(); const o=byText.get(k); if(!o){byText.set(k,x);continue;} const [keep,lose]=o.id<x.id?[o,x]:[x,o]; keep.done=keep.done||lose.done; byText.set(k,keep); drop.push(lose.id); }
+    if(drop.length){ t.list=t.list.filter(x=>!drop.includes(x.id)); const c=SY.cfg; if(c){ for(const id of drop) c.outbox.push({kind:'todo',id,data:{_u:Date.now()},deleted:true}); await syncSave(); syncSoon(); } }
+    await _put('meta',t); return true;
+  }
+  const s=row.kind==='item'?'items':row.kind==='expense'?'expenses':null; if(!s) return false;
+  const cur=await dbGet(s,row.id);
+  if(cur&&(cur._u||0)>ru) return false;
+  if(row.deleted){ if(!cur) return false; await _del(s,row.id); return true; }
+  if(cur&&JSON.stringify(cur)===JSON.stringify(d)) return false;
+  await _put(s,Object.assign({},d,{id:row.id})); return true;
+}
+async function syncStart(url,key,trip){
+  url=(url||'').trim().replace(/\/+$/,''); key=(key||'').trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)&&!/^http:\/\/localhost:\d+$/.test(url)) throw new Error('The Project URL should look like https://xxxx.supabase.co');
+  if(key.length<20) throw new Error('That key looks too short');
+  const fresh=!trip; trip=trip||Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
+  // test the connection before saving
+  const r=await fetch(url+'/rest/v1/trip_docs?select=id&limit=1',{headers:syncHeaders({key,trip})});
+  if(!r.ok) throw new Error(r.status===404?'The trip_docs table was not found. Run the setup SQL first.':'Could not connect ('+r.status+')');
+  SY.cfg={id:'sync',url,key,trip,outbox:[],lastPull:'',lastSync:0};
+  // share everything already on this phone (low timestamp, so real edits on the other phone win)
+  for(const [s,kind] of Object.entries(SYNC_KINDS)) for(const v of await dbAll(s)) SY.cfg.outbox.push({kind,id:v.id,data:Object.assign({_u:v._u||1},v),deleted:false});
+  const t=await dbGet('meta','todos'); if(t) t.list.forEach((x,i)=>SY.cfg.outbox.push({kind:'todo',id:x.id,data:Object.assign({ord:i,_u:x._u||1},x),deleted:false}));
+  await syncSave(); await syncNow(); return fresh;
+}
+function syncCode(){ const c=SY.cfg; return 'TB1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:c.url,k:c.key,t:c.trip})))); }
+function syncParse(code){ const m=String(code||'').trim().match(/TB1\.([A-Za-z0-9+/=]+)/); if(!m) throw new Error('That is not a sync code'); const o=JSON.parse(decodeURIComponent(escape(atob(m[1])))); return o; }
+function syncPaint(){
+  const el=$('#syncStatus'); if(!el) return; const c=SY.cfg;
+  const n=(c&&c.outbox||[]).length;
+  let t= SY.busy?'Syncing…': SY.status==='error'?'⚠️ Last sync failed: '+SY.err : SY.status==='offline'?'Offline. Changes will sync when you are back online.' : (c&&c.lastSync?'✓ Last synced '+new Date(c.lastSync).toLocaleString(LOC(),{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}):'Not synced yet');
+  if(n) t+=` · ${n} change${n>1?'s':''} waiting`;
+  el.textContent=tr(t);
+}
+function vSyncCard(){
+  const c=SY.cfg;
+  if(syncOn()) return `<h2>Sync between phones</h2><div class="card">
+    <div class="small" id="syncStatus"></div>
+    <div class="small muted" style="margin:6px 0 10px">Bookings, to-dos and spending sync with everyone who has this trip's sync code. Photos and journal notes stay on each phone.</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="sync-now">🔄 Sync now</button><button class="btn" data-act="sync-share">📤 Share sync code</button><button class="btn" data-act="sync-off">Turn off sync</button></div></div>`;
+  return `<h2>Sync between phones</h2><div class="card">
+    <div class="small muted">Keep this phone and your travel partner's phone in step automatically. Works offline and catches up when online.</div>
+    <label>Join with a sync code (from the other phone)</label><textarea id="syncCode" rows="2" placeholder="TB1.…"></textarea>
+    <button class="btn" data-act="sync-join" style="margin-top:6px">Join</button>
+    <details style="margin-top:12px"><summary class="small">Set up a new sync (first phone only)</summary>
+      <label>Supabase Project URL</label><input id="syncUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <label>Publishable (anon) key</label><input id="syncKey" placeholder="sb_publishable_… or eyJ…" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button class="btn" data-act="sync-start" style="margin-top:6px">Start sync</button></details></div>`;
+}
+async function syncAction(act){
+  try{
+    if(act==='sync-now') return syncNow(true);
+    if(act==='sync-start'){ toast('Connecting…'); await syncStart($('#syncUrl').value,$('#syncKey').value,''); render(); toast('Sync started. Share the sync code with the other phone.'); return; }
+    if(act==='sync-join'){ const o=syncParse($('#syncCode').value); toast('Connecting…'); await syncStart(o.u,o.k,o.t); render(); toast('Joined. Your trip is syncing.'); return; }
+    if(act==='sync-share'){ const code=syncCode(); const text=(LANG==='zh'?'行程同步码（在Trip Book App里：更多 → 手机同步 → 粘贴后点加入）：\n':'Trip Book sync code (in the app: More → Sync between phones → paste and tap Join):\n')+code;
+      if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e.name==='AbortError') return; } }
+      await navigator.clipboard?.writeText(code); toast('Sync code copied'); return; }
+    if(act==='sync-off'){ if(!confirm('Turn off sync on this phone? Your data stays here.')) return; await _del('meta','sync'); SY.cfg=null; render(); return; }
+  }catch(e){ toast(e.message||String(e)); }
+}
+setInterval(()=>{ if(syncOn()&&document.visibilityState==='visible') syncNow(); },30000);
+addEventListener('online',()=>syncSoon(500));
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&syncOn()) syncSoon(300); });
+
 const _confirm=window.confirm.bind(window), _alert=window.alert.bind(window);
 window.confirm=m=>_confirm(tr(m)); window.alert=m=>_alert(tr(m));
 
@@ -466,7 +607,7 @@ function render(){
   v.innerHTML=({home:vHome,today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
   hydratePhotos(v);
   if(S.tab==='home'){hydrateHome();tickCountdown();}
-  i18n(v); i18n($('header'));
+  i18n(v); i18n($('header')); if(S.tab==='more') syncPaint();
   if(lastTab!==S.tab){ window.scrollTo(0,0); animateIn(v); }
   lastTab=S.tab;
 }
@@ -650,7 +791,7 @@ const DEFAULT_TODOS=[
   'Travel insurance, and copies of passports saved offline',
   'Tell your bank you are travelling; carry two cards'
 ];
-async function getTodos(){ let t=await dbGet('meta','todos'); if(!t){t={id:'todos',list:DEFAULT_TODOS.map(x=>({id:uid(),text:x,done:false}))};await dbPut('meta',t);} return t; }
+async function getTodos(){ let t=await dbGet('meta','todos'); if(!t){t={id:'todos',list:DEFAULT_TODOS.map((x,i)=>({id:'def-'+i,text:x,done:false}))};await dbPut('meta',t);} return t; }
 
 const TIPS=[
   ['💳','China payments','Almost everything is paid by QR code. Link a foreign card to Alipay and WeChat Pay before you leave, and keep some cash for small shops.'],
@@ -789,7 +930,7 @@ function vJournal(){
 function vMore(){
   const s=S.settings;
   const bytes=S.photoMeta.reduce((a,p)=>a+p.size,0);
-  return `<h2>Trip</h2><div class="card">
+  return vSyncCard()+`<h2>Trip</h2><div class="card">
     <label>Trip name</label><input data-set="tripName" value="${esc(s.tripName)}">
     <div class="grid2"><div><label>First day</label><input type="date" data-set="start" value="${esc(s.start)}"></div>
     <div><label>Last day</label><input type="date" data-set="end" value="${esc(s.end)}"></div></div>
@@ -999,7 +1140,7 @@ async function doRestore(file){
     const z=readZip(await file.arrayBuffer()); const data=JSON.parse(new TextDecoder().decode(z['data.json']));
     if(data.app!=='tripbook') throw new Error('Not a Trip Book backup');
     if(!confirm('Replace everything on this phone with this backup?')) return;
-    for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);
+    for(const s of ['items','expenses','days','photos','meta']) await dbClear(s); SY.cfg=null;
     await dbPut('meta',data.settings); for(const x of data.items) await dbPut('items',x);
     for(const x of data.expenses) await dbPut('expenses',x); for(const x of data.days) await dbPut('days',x);
     for(const p of data.photos){
@@ -1098,12 +1239,13 @@ document.addEventListener('click',async ev=>{
     case 'add-todo': {const v=$('#todoNew').value.trim(); if(!v) break; const t=await getTodos(); t.list.push({id:uid(),text:v,done:false}); await dbPut('meta',t); hydrateHome(); break;}
     case 'del-todo': {ev.preventDefault(); const t=await getTodos(); t.list=t.list.filter(x=>x.id!==id); await dbPut('meta',t); hydrateHome(); break;}
     case 'app-update': { toast('Checking…'); try{ const r=window._swReg||await navigator.serviceWorker?.getRegistration(); if(r){ await r.update(); if(!r.installing&&!r.waiting) toast('You have the latest version'); } else location.reload(); }catch(e){ toast('No internet, try again later'); } break; }
+    case 'sync-now': case 'sync-start': case 'sync-join': case 'sync-share': case 'sync-off': await syncAction(act); break;
     case 'share-book': {
       const out={version:Date.now(),updated:todayStr(),trip:{tripName:S.settings.tripName,start:S.settings.start,end:S.settings.end,travellers:S.settings.travellers},
         items:S.raw.map(({edited,source,...rest})=>rest)};
       await deliver(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),`itinerary-${todayStr()}.json`); break;}
     case 'import-book': $('#bookPick').click(); break;
-    case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);urlCache.clear();await loadAll();render();} break;
+    case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s); SY.cfg=null;urlCache.clear();await loadAll();render();} break;
   }
 });
 $('#bookPick').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await mergeBookings(JSON.parse(await f.text()),true);}catch(err){alert('That file could not be read: '+err.message);}});
@@ -1134,8 +1276,8 @@ if(ev.target.dataset.set||ev.target.dataset.rate) render();});
   $('#langBtn').textContent=LANG==='zh'?'EN':'中文';
   $('#langBtn').addEventListener('click',()=>{ try{localStorage.setItem('tb-lang',LANG==='zh'?'en':'zh');}catch(e){} LANG=LANG==='zh'?'en':'zh'; location.reload(); });
   i18n($('#tabs'));
-  db=await openDB(); await loadAll();
-  render();
+  db=await openDB(); await syncCfg(); await loadAll();
+  render(); if(syncOn()) syncSoon(800);
   if('serviceWorker' in navigator){
     const had=!!navigator.serviceWorker.controller; let reloaded=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!reloaded){reloaded=true; location.reload();} });
