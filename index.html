@@ -201,7 +201,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='14';
+const APP_VERSION='15';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -335,7 +335,7 @@ const ZH={
 'Sync between phones':'手机同步','🔄 Sync now':'🔄 立即同步','📤 Share sync code':'📤 分享同步码','Turn off sync':'关闭同步','Join':'加入','Start sync':'开始同步',
 'Bookings, to-dos and spending sync with everyone who has this trip\'s sync code. Photos and journal notes stay on each phone.':'预订、待办和花费会和所有有同步码的手机同步。照片和日记只留在各自手机上。',
 'Keep this phone and your travel partner\'s phone in step automatically. Works offline and catches up when online.':'自动让你和旅伴的手机保持一致。离线也能用，联网后自动补上。',
-'Join with a sync code (from the other phone)':'用同步码加入（从另一部手机获取）','Set up a new sync (first phone only)':'设置新的同步（只在第一部手机上）','Supabase Project URL':'Supabase 项目网址','Publishable (anon) key':'Publishable（anon）密钥',
+'Paste your sync code':'粘贴同步码','Set up a new sync (first phone only)':'设置新的同步（只在第一部手机上）','Supabase Project URL':'Supabase 项目网址','Publishable (anon) key':'Publishable（anon）密钥',
 'Syncing…':'同步中…','Not synced yet':'还没同步','Offline. Changes will sync when you are back online.':'离线中，联网后会自动同步。','Synced':'已同步','Synced, updates received':'已同步，收到更新','Connecting…':'连接中…',
 'Sync started. Share the sync code with the other phone.':'同步已开启。把同步码分享给另一部手机。','Joined. Your trip is syncing.':'已加入，行程正在同步。','Sync code copied':'同步码已复制',
 'Turn off sync on this phone? Your data stays here.':'在这部手机上关闭同步？数据会保留。','That is not a sync code':'这不是同步码',
@@ -500,18 +500,15 @@ function vSyncCard(){
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="sync-now">🔄 Sync now</button><button class="btn" data-act="sync-share">📤 Share sync code</button><button class="btn" data-act="sync-off">Turn off sync</button></div></div>`;
   return `<h2>Sync between phones</h2><div class="card">
     <div class="small muted">Keep this phone and your travel partner's phone in step automatically. Works offline and catches up when online.</div>
-    <label>Join with a sync code (from the other phone)</label><textarea id="syncCode" rows="2" placeholder="TB1.…"></textarea>
-    <button class="btn" data-act="sync-join" style="margin-top:6px">Join</button>
-    <details style="margin-top:12px"><summary class="small">Set up a new sync (first phone only)</summary>
-      <label>Supabase Project URL</label><input id="syncUrl" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocomplete="off" spellcheck="false">
-      <label>Publishable (anon) key</label><input id="syncKey" placeholder="sb_publishable_… or eyJ…" autocapitalize="off" autocomplete="off" spellcheck="false">
-      <button class="btn" data-act="sync-start" style="margin-top:6px">Start sync</button></details></div>`;
+    <label>Paste your sync code</label><textarea id="syncCode" rows="3" placeholder="TB1.…" autocapitalize="off" autocomplete="off" spellcheck="false" style="min-height:70px"></textarea>
+    <button class="btn" data-act="sync-join" style="margin-top:6px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">Join</button>
+</div>`;
 }
 async function syncAction(act){
   try{
     if(act==='sync-now') return syncNow(true);
     if(act==='sync-start'){ toast('Connecting…'); await syncStart($('#syncUrl').value,$('#syncKey').value,''); render(); toast('Sync started. Share the sync code with the other phone.'); return; }
-    if(act==='sync-join'){ const o=syncParse($('#syncCode').value); toast('Connecting…'); await syncStart(o.u,o.k,o.t); render(); toast('Joined. Your trip is syncing.'); return; }
+    if(act==='sync-join'){ let v=$('#syncCode').value; if(!v.trim()&&navigator.clipboard?.readText){ try{ v=await navigator.clipboard.readText(); }catch(e){} } const o=syncParse(v); toast('Connecting…'); await syncStart(o.u,o.k,o.t); render(); toast('Joined. Your trip is syncing.'); return; }
     if(act==='sync-share'){ const code=syncCode(); const text=(LANG==='zh'?'行程同步码（在Trip Book App里：更多 → 手机同步 → 粘贴后点加入）：\n':'Trip Book sync code (in the app: More → Sync between phones → paste and tap Join):\n')+code;
       if(navigator.share){ try{ await navigator.share({text}); return; }catch(e){ if(e.name==='AbortError') return; } }
       await navigator.clipboard?.writeText(code); toast('Sync code copied'); return; }
