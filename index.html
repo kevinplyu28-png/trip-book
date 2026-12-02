@@ -35,7 +35,8 @@ body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","H
   -webkit-text-size-adjust:100%;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
-header h1{margin:0;font-size:20px;letter-spacing:-.01em}
+#langBtn{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;transition:transform 120ms ease-out}#langBtn:active{transform:scale(.94)}
+header h1{margin:0;padding-right:72px;font-size:20px;letter-spacing:-.01em}
 header p{margin:0;color:var(--muted);font-size:13px}
 main{padding:12px 16px 24px;max-width:720px;margin:0 auto}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -176,7 +177,7 @@ html{scroll-behavior:smooth} h2[id]{scroll-margin-top:80px}
 </style>
 </head>
 <body>
-<header><h1 id="hTitle">Trip Book</h1><p id="hSub"></p></header>
+<header><button id="langBtn" class="notr" type="button" aria-label="Language / 语言"></button><h1 id="hTitle">Trip Book</h1><p id="hSub"></p></header>
 <main id="view"></main>
 <nav id="tabs">
   <button data-tab="home"><span>🧭</span>Trip</button>
@@ -200,7 +201,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='11';
+const APP_VERSION='12';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -221,8 +222,8 @@ const ymd = d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const todayStr = ()=>ymd(new Date());
 const parseYmd = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
 const addDays = (s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d);};
-const fmtDay = s=>parseYmd(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
-const fmtDayLong = s=>parseYmd(s).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const fmtDay = s=>parseYmd(s).toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'});
+const fmtDayLong = s=>parseYmd(s).toLocaleDateString(LOC(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const dPart = dt=>dt?dt.slice(0,10):'';
 const tPart = dt=>dt&&dt.length>10?dt.slice(11,16):'';
 const daysBetween = (a,b)=>Math.round((parseYmd(b)-parseYmd(a))/86400000);
@@ -231,7 +232,7 @@ function money(n,cur){
   const v=Number(n||0).toLocaleString('en-AU',{minimumFractionDigits:c.dp,maximumFractionDigits:c.dp});
   return c.sym+v;
 }
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1800);}
+function toast(msg){const t=$('#toast');t.textContent=tr(msg);t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1800);}
 
 /* ---------- IndexedDB ---------- */
 let db;
@@ -259,7 +260,7 @@ async function photoUrl(id,kind='thumb'){
   const u=URL.createObjectURL(kind==='full'?p.blob:(p.thumb||p.blob)); urlCache.set(k,u); return u;
 }
 async function loadAll(){
-  S.items=await dbAll('items'); S.expenses=await dbAll('expenses');
+  S.raw=await dbAll('items'); applyLangToItems(); S.expenses=await dbAll('expenses');
   S.days={}; for(const d of await dbAll('days')) S.days[d.id]=d;
   S.settings=Object.assign({},DEFAULT_SETTINGS,await dbGet('meta','settings')||{});
   S.settings.rates=Object.assign({},DEFAULT_SETTINGS.rates,S.settings.rates||{});
@@ -267,6 +268,122 @@ async function loadAll(){
   S.photoMeta=[]; await new Promise(res=>{const c=store('photos').openCursor();c.onsuccess=()=>{const cur=c.result;if(!cur) return res();const v=cur.value;S.photoMeta.push({id:v.id,day:v.day,caption:v.caption||'',created:v.created,size:(v.blob?.size||0)+(v.thumb?.size||0)});cur.continue();};});
 }
 const saveSettings = ()=>dbPut('meta',S.settings);
+/* ---------- language (English / 中文) ---------- */
+let LANG=(()=>{try{const v=localStorage.getItem('tb-lang'); if(v) return v;}catch(e){} return /^zh/i.test(navigator.language||'')?'zh':'en';})();
+const LOC=()=>LANG==='zh'?'zh-CN':'en-AU';
+function setLang(l){LANG=l; try{localStorage.setItem('tb-lang',l);}catch(e){} document.documentElement.lang=l==='zh'?'zh-CN':'en'; applyLangToItems(); render();}
+function applyLangToItems(){ if(!S.raw) return; S.items=LANG==='zh'?S.raw.map(it=>it.zh?Object.assign({},it,it.zh):it):S.raw; }
+const ZH={
+'Trip':'行程','Itinerary':'日程','Spend':'花费','Journal':'日记','More':'更多','+ Booking':'+ 预订','+ Add':'+ 添加','Add':'添加',
+'Add booking':'添加预订','Edit booking':'编辑预订','Add spending':'记一笔','Edit spending':'编辑花费','Save':'保存','Cancel':'取消','Delete':'删除','Edit':'编辑','Close':'关闭','Done':'完成','Details':'详情','← Back':'← 返回','Remove':'删除',
+'Route overview':'路线总览','Confirmed bookings':'已确认的预订','Day by day':'每日安排','To-do':'待办','Tips':'贴士','Bookings':'预订',
+'🗺 Overview':'🗺 总览','✈️ Bookings':'✈️ 预订','🗓 Daily':'🗓 每日','✅ To-do':'✅ 待办','💡 Tips':'💡 贴士',
+'NOW FOCUS':'当前重点','Next up':'下一项','Next to-do':'下一个待办','List →':'清单 →','TODAY':'今天','Nothing coming up':'暂无安排','Add bookings in the Itinerary tab.':'在"日程"里添加预订。',
+'days':'天','h':'时','m':'分','s':'秒','night':'晚','photos':'照片','spent':'已花','book ahead':'需提前订','to confirm':'待确认','Free day':'自由活动','Nothing booked for this day.':'这天没有预订。',
+'Sleeping tonight':'今晚住','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
+'Numbers are nights slept in that city. Colours show the day you travel.':'数字是在该城市住的晚数，颜色代表出行的日期。',
+'to and from Melbourne ↓':'往返墨尔本 ↓','China: see close-up':'中国见下图','Japan: see close-up':'日本见下图','Korea: see close-up':'韩国见下图',
+'China close-up':'中国放大图','Japan close-up':'日本放大图','Korea close-up':'韩国放大图','Route map':'路线图',
+'The route map draws itself once your bookings have city names in them.':'预订里有城市名后，路线图会自动画出来。',
+'China':'中国','Japan':'日本','Korea':'韩国','Hong Kong':'香港','Australia':'澳大利亚',
+'Beijing':'北京','Tianjin':'天津','Qinhuangdao':'秦皇岛','Seoul':'首尔','Osaka':'大阪','Kyoto':'京都','Nagoya':'名古屋','Matsumoto':'松本','Nagano':'长野','Kofu':'甲府','Hakone':'箱根','Odawara':'小田原','Tokyo':'东京','Melbourne':'墨尔本',
+'✈️ Flight':'✈️ 航班','🚄 Train':'🚄 火车','🏨 Stay':'🏨 住宿','🚌 Transfer':'🚌 交通接驳','🚗 Car hire':'🚗 租车','🎟 Activity':'🎟 活动','🍜 Meal':'🍜 用餐','📝 Note':'📝 备注',
+'🍜 Food':'🍜 餐饮','🚇 Transport':'🚇 交通','🛍 Shopping':'🛍 购物','🎟 Activities':'🎟 活动','• Other':'• 其他',
+'Type':'类型','Title':'标题','Start (local time)':'开始（当地时间）','End / check-out':'结束 / 退房','From':'出发','To':'到达','City':'城市','Country':'国家','Booking ref':'预订号',
+'Seat / room':'座位 / 房型','Booked on (site, app or email)':'预订平台（网站、App或邮箱）','Address in local language (for taxis)':'当地语言地址（给司机看）','Address (English)':'地址（英文）','Phone':'电话','Notes':'备注','Time zone':'时区',
+'Automatic from country':'按国家自动','Confirmed':'已确认','Needs booking ahead':'需要提前预订',
+'Booked on (open this app or email to manage it)':'预订平台（在这里查看或修改）','Booking ref (tap to copy)':'预订号（点击复制）','Show the driver':'给司机看','Address':'地址','Tap to show full screen for a taxi driver':'点击全屏给司机看',
+'Apple Maps':'苹果地图','📍 Google Maps':'📍 谷歌地图','📍 Amap':'📍 高德地图','📍 Naver Map':'📍 Naver地图','🧭 Whole day in Maps':'🧭 当天全部路线','Dates to be added':'日期待定','Needs dates':'需要日期',
+'What':'内容','Amount':'金额','Currency':'币种','Category':'类别','Paid by':'付款人','Date':'日期','Day':'日期','Trip total':'行程总花费',
+'Caption':'说明','Delete photo':'删除照片','Loading…':'加载中…',
+'Backup':'备份','Back up now':'立即备份','Restore from backup':'从备份恢复','Last backup: never':'上次备份：从未','Danger zone':'危险操作','Erase everything on this phone':'清除本机所有数据',
+'Storage is not marked permanent yet. Installing to the home screen fixes this on most phones.':'存储还未设为永久。添加到主屏幕后，大多数手机都能解决。',
+'After the trip':'旅行之后','📖 Trip review':'📖 行程回顾','Every day with its plan, notes, photos and spending.':'每天的安排、笔记、照片和花费。','✍️ Export blog drafts':'✍️ 导出博客草稿','Export blog drafts':'导出博客草稿','A .zip with one Markdown post per day plus the photos.':'一个.zip压缩包，每天一篇Markdown文章和照片。',
+'📥 Import bookings file':'📥 导入预订文件','Open the bookings file Claude sends you (it ends in .json). Your own edits, spending and photos stay.':'打开Claude发给你的预订文件（.json结尾）。你自己的修改、花费和照片都会保留。',
+'📤 Share itinerary':'📤 分享行程','📤 Share':'📤 分享','Sends your bookings (no spending, photos or notes) as a file by AirDrop, WeChat or WhatsApp. They open the app and use Import bookings file.':'把预订（不含花费、照片和笔记）作为文件通过AirDrop、微信或WhatsApp发送。对方在App里用"导入预订文件"打开。',
+'🔄 Check for app update':'🔄 检查更新','How to install':'如何安装','Install app':'安装App','Add to Home Screen':'添加到主屏幕','iPhone:':'iPhone：','Android:':'安卓：',
+'open this page in Safari, tap Share, then':'用Safari打开本页，点"分享"，然后','in Chrome, tap ⋮ then':'在Chrome里点⋮，然后','. Always open it from the icon.':'。以后都从图标打开。',
+'Then turn on Aeroplane Mode and open it once to check it works offline.':'然后打开飞行模式再打开一次，确认能离线使用。',
+'Trip name':'行程名称','First day':'第一天','Last day':'最后一天','Travellers (comma separated)':'旅行者（用逗号分隔）','Leave blank to work out from your bookings.':'留空则根据预订自动计算。',
+'Exchange rates (AUD for 1 unit)':'汇率（1单位折合澳元）','Approximate rates. Check and update them before you leave.':'参考汇率，出发前请核对更新。',
+'Welcome home':'欢迎回家','Open More → Trip review to relive it and export blog posts.':'打开"更多 → 行程回顾"重温旅程并导出博客。',
+'Showing day 1. Install this app on your home screen before you fly (More → How to install).':'显示第1天。出发前把App添加到主屏幕（更多 → 如何安装）。',
+'Saved':'已保存','Copied':'已复制','Checking…':'检查中…','You have the latest version':'已是最新版本','No internet, try again later':'没有网络，请稍后再试','Enter an amount':'请输入金额',
+'Photos saved':'照片已保存','One photo could not be read':'有一张照片无法读取','Preparing backup…':'正在准备备份…','Backup restored':'备份已恢复','Building blog drafts…':'正在生成博客草稿…',
+'Delete this booking?':'删除这个预订？','Delete this expense?':'删除这笔花费？','Delete this photo from the app? (Your camera roll copy is not affected.)':'从App中删除这张照片？（相册里的不受影响）',
+'Replace everything on this phone with this backup?':'用这个备份替换本机所有数据？','Erase all bookings, spending, notes and photos on this phone? Make a backup first.':'清除本机所有预订、花费、笔记和照片？请先备份。','Really erase everything?':'真的全部清除吗？',
+'💳 China payments':'💳 中国支付','🗺 Maps by country':'🗺 各国地图','🚇 Transit cards':'🚇 交通卡','🥶 Weather':'🥶 天气','🎌 Holidays':'🎌 节假日','🔌 Power':'🔌 插头','📶 Staying online':'📶 上网',
+'Almost everything is paid by QR code. Link a foreign card to Alipay and WeChat Pay before you leave, and keep some cash for small shops.':'几乎都用扫码付款。出发前把外卡绑定到支付宝和微信支付，再带些现金给小店用。',
+'China: Amap or Apple Maps. Korea: Naver Map or KakaoMap, because Google Maps has no walking or driving directions there. Japan and Hong Kong: Google Maps works well.':'中国：高德或苹果地图。韩国：Naver地图或KakaoMap，谷歌地图在韩国没有步行和驾车导航。日本和香港：谷歌地图很好用。',
+'China: the metro QR code inside Alipay. Hong Kong: Octopus. Korea: T-money or Climate Card. Japan: Suica or PASMO in Apple Wallet.':'中国：支付宝里的地铁乘车码。香港：八达通。韩国：T-money或气候同行卡。日本：Apple钱包里的Suica或PASMO。',
+'Late December and early January is winter in north China, Seoul and Tokyo, often below 0°C. Pack thermals and gloves.':'12月底到1月初的华北、首尔和东京都是冬天，经常低于0°C。带好保暖内衣和手套。',
+'1 January is a public holiday everywhere, and Japan closes a lot from about 29 Dec to 3 Jan (many museums, some restaurants). Book New Year dinners early.':'1月1日各地都是公众假期，日本大约12月29日到1月3日很多地方关门（很多博物馆和部分餐厅）。早点订好新年晚餐。',
+'China and Australia use the same plug type (I), but Japan (A) and Korea (C/F) are different. Bring a universal adapter.':'中国和澳洲插头相同（I型），但日本（A型）和韩国（C/F型）不同。带个万能转换插头。',
+'An Australian roaming eSIM is the simplest way to keep Google, WhatsApp and Claude working inside mainland China. This app works offline regardless.':'用澳洲漫游eSIM最简单，在中国大陆也能用谷歌、WhatsApp和Claude。这个App离线也能用。',
+'Install this app on every phone (Safari → Share → Add to Home Screen) and test it in Aeroplane Mode':'在每部手机上安装这个App（Safari → 分享 → 添加到主屏幕），并在飞行模式下测试',
+'Import the bookings file and back up once':'导入预订文件并备份一次',
+'China: set up Alipay and WeChat Pay with your Visa/Mastercard (cash and foreign cards are often refused)':'中国：用Visa/Mastercard开通支付宝和微信支付（现金和外卡经常不收）',
+'China: check visa-free entry still applies to Australian passports for your dates':'中国：确认你的日期内澳洲护照仍可免签入境',
+'China: download Amap (高德地图) and DiDi; Google Maps and Gmail will not work there without roaming':'中国：下载高德地图和滴滴；没有漫游的话谷歌地图和Gmail用不了',
+'Get a roaming eSIM or plan. Roaming data goes through your home network, so Google, WhatsApp and Claude keep working in China':'办漫游eSIM或套餐。漫游流量走澳洲网络，在中国也能用谷歌、WhatsApp和Claude',
+'Korea: check whether you need a K-ETA, and install Naver Map or KakaoMap':'韩国：确认是否需要K-ETA，安装Naver地图或KakaoMap',
+'Japan: fill in Visit Japan Web for arrival, and add a Suica card to Apple Wallet':'日本：填写Visit Japan Web入境信息，把Suica加到Apple钱包',
+'Travel insurance, and copies of passports saved offline':'买旅行保险，护照复印件离线保存',
+'Tell your bank you are travelling; carry two cards':'告诉银行你要出国，带两张卡',
+'@Add a to-do':'添加待办','@Add photos':'添加照片','@What happened today? Food, people, funny moments…':'今天发生了什么？美食、人、趣事…','@e.g. Alex, Sam':'例如：小明, 小红','@e.g. KTX Seoul → Busan':'例如：KTX 首尔 → 釜山','@e.g. ramen at Ichiran':'例如：一兰拉面','@Add a caption for the blog':'给博客写个说明','@Route map':'路线图','@China close-up':'中国放大图','@Japan close-up':'日本放大图','@Remove':'删除',
+'GMT+8 (China, HK)':'GMT+8（中国、香港）','GMT+9 (Korea, Japan)':'GMT+9（韩国、日本）','GMT+11 (Melbourne, summer)':'GMT+11（墨尔本夏令时）','GMT+10 (Melbourne, winter)':'GMT+10（墨尔本冬令时）',
+'Language':'语言','✓ This phone has agreed to keep the app\'s data.':'✓ 本机已同意永久保存App数据。'
+};
+const ZH_RULES=[
+ [/^(\d+) days? to go$/,(m,a)=>`还有${a}天`],
+ [/ · (\d+) days? · (\d+) days? to go$/,(m,a,b)=>` · 共${a}天 · 还有${b}天`],
+ [/ · (\d+) days?( · |$)/,(m,a,b)=>` · 共${a}天${b}`],
+ [/ · Day (\d+)$/,(m,a)=>` · 第${a}天`],
+ [/^Day (\d+) · /,(m,a)=>`第${a}天 · `],
+ [/^D(\d+) · /,(m,a)=>`第${a}天 · `],
+ [/^Today · /,()=>'今天 · '],
+ [/(^|🏨 |🚗 |✈️ |🚄 )Check in · /,(m,a)=>`${a}入住 · `],
+ [/(^|🏨 |🚗 |✈️ |🚄 )Check out · /,(m,a)=>`${a}退房 · `],
+ [/(^|🚗 )Return · /,(m,a)=>`${a}还车 · `],
+ [/(^|✈️ |🚄 |🚌 )Arrive · /,(m,a)=>`${a}到达 · `],
+ [/^Departs · /,()=>'出发 · '],
+ [/^Tonight · /,()=>'今晚 · '],
+ [/📲 Booked on /,()=>'📲 预订于 '],
+ [/ · Ref /,()=>' · 订单号 '],
+ [/^Ref /,()=>'订单号 '],
+ [/^✈️ Flights (\d+)\/(\d+)$/,(m,a,b)=>`✈️ 航班 ${a}/${b}`],
+ [/^🏨 Stays (\d+)\/(\d+)$/,(m,a,b)=>`🏨 住宿 ${a}/${b}`],
+ [/^🚄 Trains (\d+)$/,(m,a)=>`🚄 火车 ${a}`],
+ [/^⚠️ (\d+) to confirm or book$/,(m,a)=>`⚠️ ${a}项待确认或预订`],
+ [/^Version (\d+)\. Needs internet\. The app also updates by itself when you open it online\.$/,(m,a)=>`版本 ${a}。需要网络。联网打开App时也会自动更新。`],
+ [/^(\d+) added, (\d+) updated/,(m,a,b)=>`新增${a}项，更新${b}项`],
+ [/, (\d+) removed/,(m,a)=>`，删除${a}项`],
+ [/, (\d+) kept/,(m,a)=>`，保留${a}项`],
+ [/^Last backup: /,()=>'上次备份：'],
+ [/^Everything lives only on this phone \((.*?) of photos\)\. Make a backup every few days when you have wifi, and AirDrop it or save it to Files\.$/,(m,a)=>`所有数据只存在这部手机上（照片${a}）。有WiFi时每隔几天备份一次，用AirDrop发出或存到"文件"。`],
+ [/^Saved (.+)$/,(m,a)=>`已保存 ${a}`],
+ [/^Adding (\d+) photos?…$/,(m,a)=>`正在添加${a}张照片…`],
+ [/^That file could not be read: /,()=>'无法读取该文件：'],
+ [/^Could not restore: /,()=>'无法恢复：'],
+ [/^You edited "(.*)"\. Replace it with the version in this file\?$/,(m,a)=>`你修改过"${a}"，要用文件里的版本替换吗？`],
+];
+function tr(s){
+  if(LANG!=='zh'||!s) return s;
+  const t=s.trim(); if(!t) return s;
+  if(ZH[t]!==undefined) return s.replace(t,ZH[t]);
+  let out=t; for(const [re,fn] of ZH_RULES) out=out.replace(re,fn);
+  return out===t?s:s.replace(t,out);
+}
+function i18n(root){
+  if(LANG!=='zh'||!root) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; const list=[];
+  while(n=w.nextNode()) list.push(n);
+  for(const x of list){ if(x.parentElement&&x.parentElement.closest('script,style,.local,.notr')) continue; const v=tr(x.nodeValue); if(v!==x.nodeValue) x.nodeValue=v; }
+  root.querySelectorAll('[placeholder],[aria-label]').forEach(e=>{for(const a of ['placeholder','aria-label']){const v=e.getAttribute(a); if(v&&ZH['@'+v]) e.setAttribute(a,ZH['@'+v]);}});
+}
+const _confirm=window.confirm.bind(window), _alert=window.alert.bind(window);
+window.confirm=m=>_confirm(tr(m)); window.alert=m=>_alert(tr(m));
+
 
 /* ---------- trip logic ---------- */
 function tripRange(){
@@ -349,6 +466,7 @@ function render(){
   v.innerHTML=({home:vHome,today:vToday,plan:vPlan,spend:vSpend,journal:vJournal,more:vMore,review:vReview}[S.tab])();
   hydratePhotos(v);
   if(S.tab==='home'){hydrateHome();tickCountdown();}
+  i18n(v); i18n($('header'));
   if(lastTab!==S.tab){ window.scrollTo(0,0); animateIn(v); }
   lastTab=S.tab;
 }
@@ -500,7 +618,7 @@ function drawMap(R,box,opt={}){
     <g class="routes" filter="url(#sketch${opt.id})">${paths}</g>${extra}${dots}${labels}</g></svg>
     ${opt.legend?`<div class="legend">${legend}</div>`:''}`;
 }
-function fmtShort(d){ const t=new Date(d+'T00:00'); return t.getDate()+' '+t.toLocaleString('en-AU',{month:'short'}); }
+function fmtShort(d){ const t=new Date(d+'T00:00'); return LANG==='zh'?`${t.getMonth()+1}月${t.getDate()}日`:t.getDate()+' '+t.toLocaleString('en-AU',{month:'short'}); }
 function svgRouteMap(){
   const R=routeData();
   if(!R.seq.length) return `<div class="card muted small">The route map draws itself once your bookings have city names in them.</div>`;
@@ -587,15 +705,16 @@ function vHome(){
 }
 async function hydrateHome(){
   const box=$('#todoBox'); if(!box) return; const t=await getTodos();
-  box.innerHTML=t.list.map(x=>`<label class="todo"><input type="checkbox" data-todo="${x.id}"${x.done?' checked':''}><span>${esc(x.text)}</span><button class="x" data-act="del-todo" data-id="${x.id}" aria-label="Remove">×</button></label>`).join('')+
+  box.innerHTML=t.list.map(x=>`<label class="todo"><input type="checkbox" data-todo="${x.id}"${x.done?' checked':''}><span>${esc(LANG==='zh'&&x.zh?x.zh:x.text)}</span><button class="x" data-act="del-todo" data-id="${x.id}" aria-label="Remove">×</button></label>`).join('')+
     `<div class="row" style="margin-top:8px"><input id="todoNew" placeholder="Add a to-do"><button class="btn" data-act="add-todo">Add</button></div>`;
   const first=t.list.find(x=>!x.done), ft=$('#focusTodo');
-  if(ft) ft.innerHTML=first?`<div class="ftodo"><i class="pill need">Next to-do</i> ${esc(first.text)} <a href="#s-todo">List →</a></div>`:'';
+  if(ft) ft.innerHTML=first?`<div class="ftodo"><i class="pill need">Next to-do</i> ${esc(LANG==='zh'&&first.zh?first.zh:first.text)} <a href="#s-todo">List →</a></div>`:'';
+  i18n(box); if(ft) i18n(ft);
 }
 function tickCountdown(){
   const el=$('#countdown'); if(!el) return; let s=Math.max(0,Math.floor((Number(el.dataset.t)-Date.now())/1000));
   const d=Math.floor(s/86400); s%=86400; const hh=Math.floor(s/3600); s%=3600; const mm=Math.floor(s/60), ss=s%60;
-  el.innerHTML=`<b>${d}</b><small>days</small><b>${pad(hh)}</b><small>h</small><b>${pad(mm)}</b><small>m</small><b>${pad(ss)}</b><small>s</small>`;
+  el.innerHTML=`<b>${d}</b><small>${tr('days')}</small><b>${pad(hh)}</b><small>${tr('h')}</small><b>${pad(mm)}</b><small>${tr('m')}</small><b>${pad(ss)}</b><small>${tr('s')}</small>`;
 }
 setInterval(tickCountdown,1000);
 
@@ -720,7 +839,7 @@ function vReview(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){$('#sheet').innerHTML=html;const d=$('#dlg'); if(d.classList.contains('closing')){clearTimeout(closeSheet._t);d.classList.remove('closing');}if(!d.open)d.showModal();hydratePhotos($('#sheet'));}
+function openSheet(html){$('#sheet').innerHTML=html; i18n($('#sheet'));const d=$('#dlg'); if(d.classList.contains('closing')){clearTimeout(closeSheet._t);d.classList.remove('closing');}if(!d.open)d.showModal();hydratePhotos($('#sheet'));}
 function closeSheet(){const d=$('#dlg'); if(!d.open||d.classList.contains('closing')) return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.close();return;}
   d.classList.add('closing'); closeSheet._t=setTimeout(()=>{d.classList.remove('closing'); d.close();},185);}
@@ -742,7 +861,7 @@ function itemDetail(id){
     <div class="btns" style="margin-top:16px"><button class="btn primary" data-act="edit-item" data-id="${it.id}">Edit</button><button class="btn" data-act="close">Close</button></div>`);
 }
 function itemForm(id){
-  const it=id?S.items.find(x=>x.id===id):{type:'activity',confirmed:true};
+  const it=id?S.raw.find(x=>x.id===id):{type:'activity',confirmed:true};
   const f=(k,lab,type='text',ph='')=>`<label>${lab}</label><input name="${k}" type="${type}" value="${esc(it[k]||'')}" placeholder="${esc(ph)}">`;
   openSheet(`<h3>${id?'Edit':'Add'} booking</h3><form id="itemForm">
     <label>Type</label><select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${it.type===k?' selected':''}>${v.icon} ${v.name}</option>`).join('')}</select>
@@ -928,17 +1047,18 @@ async function mergeBookings(data,manual){
   let added=0, updated=0, skipped=0;
   for(const it of data.items){
     if(!it.id) continue;
-    const cur=S.items.find(x=>x.id===it.id);
+    const cur=S.raw.find(x=>x.id===it.id);
     if(cur&&cur.edited&&!confirm(`You edited "${cur.title}". Replace it with the version in this file?`)){skipped++;continue;}
     await dbPut('items',Object.assign({},it,{source:'import'})); cur?updated++:added++;
   }
   // the file is the source of truth: drop earlier imported bookings that are no longer in it (your own edits are kept)
   const ids=new Set(data.items.map(x=>x.id)); let removed=0;
-  if(Array.isArray(data.items)&&data.items.length) for(const it of S.items){ if(it.source==='import'&&!it.edited&&!ids.has(it.id)){ await dbDel('items',it.id); removed++; } }
+  if(Array.isArray(data.items)&&data.items.length) for(const it of S.raw){ if(it.source==='import'&&!it.edited&&!ids.has(it.id)){ await dbDel('items',it.id); removed++; } }
   if(Array.isArray(data.todosRemove)&&data.todosRemove.length){const t=await getTodos(); const n0=t.list.length; t.list=t.list.filter(y=>!data.todosRemove.includes(y.id)); if(t.list.length!==n0) await dbPut('meta',t);}
   if(Array.isArray(data.todos)&&data.todos.length){const t=await getTodos(); let n=0;
     for(const x of data.todos){const text=typeof x==='string'?x:x.text, tid=x.id||null; if(!text) continue;
-      if(t.list.some(y=>(tid&&y.id===tid)||y.text===text)) continue; t.list.push({id:tid||uid(),text,done:false}); n++;}
+      const ex=t.list.find(y=>(tid&&y.id===tid)||y.text===text); if(ex){ if(x.zh&&ex.zh!==x.zh){ex.zh=x.zh;n++;} continue; }
+      t.list.push({id:tid||uid(),text,zh:x.zh||undefined,done:false}); n++;}
     if(n) await dbPut('meta',t);}
   if(data.trip){for(const k of ['tripName','start','end','travellers']) if(data.trip[k]&&!S.settings[k]) S.settings[k]=data.trip[k]; await saveSettings();}
   await loadAll(); render(); toast(`${added} added, ${updated} updated${removed?`, ${removed} removed`:''}${skipped?`, ${skipped} kept`:''}`);
@@ -980,7 +1100,7 @@ document.addEventListener('click',async ev=>{
     case 'app-update': { toast('Checking…'); try{ const r=window._swReg||await navigator.serviceWorker?.getRegistration(); if(r){ await r.update(); if(!r.installing&&!r.waiting) toast('You have the latest version'); } else location.reload(); }catch(e){ toast('No internet, try again later'); } break; }
     case 'share-book': {
       const out={version:Date.now(),updated:todayStr(),trip:{tripName:S.settings.tripName,start:S.settings.start,end:S.settings.end,travellers:S.settings.travellers},
-        items:S.items.map(({edited,source,...rest})=>rest)};
+        items:S.raw.map(({edited,source,...rest})=>rest)};
       await deliver(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),`itinerary-${todayStr()}.json`); break;}
     case 'import-book': $('#bookPick').click(); break;
     case 'wipe': if(confirm('Erase all bookings, spending, notes and photos on this phone? Make a backup first.')&&confirm('Really erase everything?')){for(const s of ['items','expenses','days','photos','meta']) await dbClear(s);urlCache.clear();await loadAll();render();} break;
@@ -1010,6 +1130,10 @@ if(ev.target.dataset.set||ev.target.dataset.rate) render();});
 
 /* ---------- boot ---------- */
 (async()=>{
+  document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  $('#langBtn').textContent=LANG==='zh'?'EN':'中文';
+  $('#langBtn').addEventListener('click',()=>{ try{localStorage.setItem('tb-lang',LANG==='zh'?'en':'zh');}catch(e){} LANG=LANG==='zh'?'en':'zh'; location.reload(); });
+  i18n($('#tabs'));
   db=await openDB(); await loadAll();
   render();
   if('serviceWorker' in navigator){
@@ -1023,7 +1147,7 @@ if(ev.target.dataset.set||ev.target.dataset.rate) render();});
   if(navigator.storage?.persist){
     const p=await navigator.storage.persist().catch(()=>false);
     const el=()=>$('#persist'); const msg=p?'✓ This phone has agreed to keep the app\'s data.':'Storage is not marked permanent yet. Installing to the home screen fixes this on most phones.';
-    S.persistMsg=msg; new MutationObserver(()=>{if(el()&&!el().textContent) el().textContent=S.persistMsg;}).observe($('#view'),{childList:true});
+    S.persistMsg=tr(msg); new MutationObserver(()=>{if(el()&&!el().textContent) el().textContent=S.persistMsg;}).observe($('#view'),{childList:true});
   }
 })();
 </script>
