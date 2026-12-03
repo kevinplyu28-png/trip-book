@@ -3,19 +3,26 @@
 <head>
 <meta name="theme-color" content="#b2302a">
 <script>
+var BAR={classic:['#f6f1e9','#16140f'],sky:['#8FC7E8','#1E4562'],apricot:['#F3E3CE','#241B15'],snow:['#DCE5EC','#1C2836'],sakura:['#F6D8DE','#2A2226'],palace:['#A8322D','#5E1C19']};
+function barColor(){ var r=document.documentElement, k=r.getAttribute('data-skin')||'classic', t=r.getAttribute('data-theme');
+  var dark=t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  var c=(BAR[k]||BAR.sky)[dark?1:0];
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.remove();});
+  var m=document.createElement('meta'); m.name='theme-color'; m.content=c; document.head.appendChild(m); }
+if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){barColor();});
 function themeNow(origin,also){var m='daynight';try{m=localStorage.getItem('tb-theme')||'daynight';}catch(e){}
   var h=new Date().getHours(), r=document.documentElement;
   var t=m==='light'||m==='dark'?m:(m==='daynight'?((h>=19||h<7)?'dark':'light'):'');
-  var apply=function(){ if(t) r.setAttribute('data-theme',t); else r.removeAttribute('data-theme'); if(also) also(); };
+  var apply=function(){ if(t) r.setAttribute('data-theme',t); else r.removeAttribute('data-theme'); barColor(); if(also) also(); };
   var cur=r.getAttribute('data-theme')||'';
-  if(cur===t){ if(also) also(); return m; }
+  if(cur===t){ barColor(); if(also) also(); return m; }
   var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(!themeNow._ready||!document.startViewTransition||calm||document.visibilityState!=='visible'){ apply(); return m; }
   var x=origin?origin.x:innerWidth-30, y=origin?origin.y:30, R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
   var vt=document.startViewTransition(apply);
   vt.ready.then(function(){ r.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+R+'px at '+x+'px '+y+'px)']},{duration:650,easing:'cubic-bezier(.645,.045,.355,1)',pseudoElement:'::view-transition-new(root)'}); }).catch(function(){});
   return m;}
-function skinNow(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(k==='classic') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin',k); var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',{classic:'#b2302a',sky:'#8FC7E8',apricot:'#F3E3CE'}[k]||'#8FC7E8'); return k;}
+function skinNow(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(k==='classic') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin',k); barColor(); return k;}
 skinNow(); themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
 </script>
 <meta charset="utf-8">
@@ -53,6 +60,7 @@ skinNow(); themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
+html{background:var(--paper)}
 body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans CJK SC",Roboto,sans-serif;
   -webkit-text-size-adjust:100%;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -289,6 +297,18 @@ html{scroll-behavior:smooth} h2[id]{scroll-margin-top:80px}
 :root[data-skin=apricot]{--bg:#F3E3CE; --paper:#FBF4EA; --ink:#3B2A20; --muted:#7A6453; --line:#E3CDB0; --soft:#EAD6BB; --accent:#687A3A; --accent-ink:#FBF4EA; --hi:#687A3A; --band:#F3E3CE; --bandInk:#3B2A20; --shadow:0 4px 14px rgba(59,42,32,.08); --sea:#EBD9C1; --land:#FBF4EA; --landLine:#D4BC9C; color-scheme:light;}
 :root[data-skin=apricot][data-theme=dark]{--bg:#1D1611; --paper:#2A2019; --ink:#F3E3CE; --muted:#BCA78F; --line:#3E3026; --soft:#352920; --accent:#9DB063; --accent-ink:#1D1611; --hi:#9DB063; --band:#241B15; --bandInk:#F3E3CE; --shadow:none; --sea:#241B15; --land:#33271E; --landLine:#4A3A2D; color-scheme:dark;}
 @media (prefers-color-scheme:dark){:root[data-skin=apricot]:not([data-theme=light]){--bg:#1D1611; --paper:#2A2019; --ink:#F3E3CE; --muted:#BCA78F; --line:#3E3026; --soft:#352920; --accent:#9DB063; --accent-ink:#1D1611; --hi:#9DB063; --band:#241B15; --bandInk:#F3E3CE; --shadow:none; --sea:#241B15; --land:#33271E; --landLine:#4A3A2D; color-scheme:dark;}}
+:root[data-skin=snow]{--bg:#EEF2F5; --paper:#FFFFFF; --ink:#22324A; --muted:#5E6D80; --line:#D9E1E8; --soft:#E1E8EE; --accent:#E07A2E; --accent-ink:#FFFFFF; --hi:#22324A; --band:linear-gradient(180deg,#DCE5EC 0%,#EEF2F5 100%); --bandInk:#22324A; --shadow:0 6px 18px rgba(34,50,74,.08); --sea:#DCE6EE; --land:#FFFFFF; --landLine:#B9C7D3; color-scheme:light;}
+:root[data-skin=snow][data-theme=dark]{--bg:#121A24; --paper:#1A2532; --ink:#E6EDF3; --muted:#94A3B4; --line:#263445; --soft:#202D3C; --accent:#F08A3E; --accent-ink:#121A24; --hi:#9DB4CC; --band:linear-gradient(180deg,#1C2836 0%,#121A24 100%); --bandInk:#E6EDF3; --shadow:none; --sea:#15202C; --land:#213041; --landLine:#33465C; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-skin=snow]:not([data-theme=light]){--bg:#121A24; --paper:#1A2532; --ink:#E6EDF3; --muted:#94A3B4; --line:#263445; --soft:#202D3C; --accent:#F08A3E; --accent-ink:#121A24; --hi:#9DB4CC; --band:linear-gradient(180deg,#1C2836 0%,#121A24 100%); --bandInk:#E6EDF3; --shadow:none; --sea:#15202C; --land:#213041; --landLine:#33465C; color-scheme:dark;}}
+:root[data-skin=sakura]{--bg:#FBEFF1; --paper:#FFFFFF; --ink:#2B2A2E; --muted:#6E6468; --line:#F0D9DE; --soft:#F6E1E6; --accent:#6E8B3D; --accent-ink:#FFFFFF; --hi:#E8A9B8; --band:#F6D8DE; --bandInk:#2B2A2E; --shadow:0 6px 18px rgba(150,80,100,.08); --sea:#F3E2E6; --land:#FFFFFF; --landLine:#E2BFC8; color-scheme:light;}
+:root[data-skin=sakura][data-theme=dark]{--bg:#1C1A1D; --paper:#262327; --ink:#F6E8EB; --muted:#B4A6AB; --line:#3A3338; --soft:#2F2A2E; --accent:#9DB863; --accent-ink:#1C1A1D; --hi:#E8A9B8; --band:#2A2226; --bandInk:#F6E8EB; --shadow:none; --sea:#221E21; --land:#302A2E; --landLine:#4A3F45; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-skin=sakura]:not([data-theme=light]){--bg:#1C1A1D; --paper:#262327; --ink:#F6E8EB; --muted:#B4A6AB; --line:#3A3338; --soft:#2F2A2E; --accent:#9DB863; --accent-ink:#1C1A1D; --hi:#E8A9B8; --band:#2A2226; --bandInk:#F6E8EB; --shadow:none; --sea:#221E21; --land:#302A2E; --landLine:#4A3F45; color-scheme:dark;}}
+:root[data-skin=palace]{--bg:#F5EFE2; --paper:#FFFCF5; --ink:#3A1F1C; --muted:#7A625A; --line:#E7D8BE; --soft:#EFE3CC; --accent:#A8322D; --accent-ink:#FFF6E0; --hi:#E9B949; --band:#A8322D; --bandInk:#FFF6E0; --shadow:0 4px 14px rgba(58,31,28,.08); --sea:#EADFC8; --land:#FFFCF5; --landLine:#D3BF98; color-scheme:light;}
+:root[data-skin=palace][data-theme=dark]{--bg:#1A1210; --paper:#261A17; --ink:#F5EFE2; --muted:#BBA592; --line:#3B2924; --soft:#30211D; --accent:#E9B949; --accent-ink:#1A1210; --hi:#E9B949; --band:#5E1C19; --bandInk:#FFF6E0; --shadow:none; --sea:#20160F; --land:#2E201B; --landLine:#4A342C; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-skin=palace]:not([data-theme=light]){--bg:#1A1210; --paper:#261A17; --ink:#F5EFE2; --muted:#BBA592; --line:#3B2924; --soft:#30211D; --accent:#E9B949; --accent-ink:#1A1210; --hi:#E9B949; --band:#5E1C19; --bandInk:#FFF6E0; --shadow:none; --sea:#20160F; --land:#2E201B; --landLine:#4A342C; color-scheme:dark;}}
+[data-skin=palace] .nowline,[data-skin=palace] .focus .live{color:var(--accent)}
+[data-skin=palace] header .lang,[data-skin=palace] #langBtn{color:var(--ink)}
+[data-skin=sakura] h2,[data-skin=snow] h2{border-bottom:0}
 [data-skin] header{background:var(--band);border-bottom:0;color:var(--bandInk)}
 [data-skin] header p{color:var(--bandInk);opacity:.72}
 [data-skin] h2{text-transform:none;letter-spacing:-.005em;font-size:17px;color:var(--ink);font-weight:700;margin:26px 2px 10px}
@@ -343,7 +363,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='20';
+const APP_VERSION='21';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -422,7 +442,7 @@ const ZH={
 '🗺 Overview':'🗺 总览','✈️ Bookings':'✈️ 预订','🗓 Daily':'🗓 每日','✅ To-do':'✅ 待办','💡 Tips':'💡 贴士',
 'NOW FOCUS':'当前重点','Next up':'下一项','Next to-do':'下一个待办','List →':'清单 →','TODAY':'今天','Nothing coming up':'暂无安排','Add bookings in the Itinerary tab.':'在"日程"里添加预订。',
 'days':'天','h':'时','m':'分','s':'秒','night':'晚','photos':'照片','spent':'已花','book ahead':'需提前订','to confirm':'待确认','Free day':'自由活动','Nothing booked for this day.':'这天没有预订。',
-'Sleeping tonight':'今晚住','Today':'今天','Colour theme':'配色主题','Light and dark':'浅色与深色','Classic':'经典','Sky':'天蓝','Apricot':'奶杏','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
+'Sleeping tonight':'今晚住','Today':'今天','Colour theme':'配色主题','Light and dark':'浅色与深色','Classic':'经典','Sky':'天蓝','Apricot':'奶杏','Snow Alps':'雪山','Sakura':'樱花','Palace':'宫墙','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
 'Numbers are nights slept in that city. Colours show the day you travel.':'数字是在该城市住的晚数，颜色代表出行的日期。',
 'to and from Melbourne ↓':'往返墨尔本 ↓','China: see close-up':'中国见下图','Japan: see close-up':'日本见下图','Korea: see close-up':'韩国见下图',
 'China close-up':'中国放大图','Japan close-up':'日本放大图','Korea close-up':'韩国放大图','Route map':'路线图',
@@ -1230,7 +1250,7 @@ function vMore(){
   const bytes=S.photoMeta.reduce((a,p)=>a+p.size,0);
   const tm=(()=>{try{return localStorage.getItem('tb-theme')||'daynight';}catch(e){return 'daynight';}})();
   const sk=(()=>{try{return localStorage.getItem('tb-skin')||'sky';}catch(e){return 'sky';}})();
-  const SK=[['classic','Classic',['#f6f1e9','#b2302a','#22201c']],['sky','Sky',['#8FC7E8','#F7F9FB','#C8503C']],['apricot','Apricot',['#F3E3CE','#3B2A20','#687A3A']]];
+  const SK=[['classic','Classic',['#f6f1e9','#b2302a','#22201c']],['sky','Sky',['#8FC7E8','#F7F9FB','#C8503C']],['apricot','Apricot',['#F3E3CE','#3B2A20','#687A3A']],['snow','Snow Alps',['#DCE5EC','#22324A','#E07A2E']],['sakura','Sakura',['#F6D8DE','#2B2A2E','#6E8B3D']],['palace','Palace',['#F5EFE2','#A8322D','#E9B949']]];
   return vSyncCard()+`<h2>Appearance</h2><div class="card"><label style="margin-top:0">Colour theme</label><div class="skins">${SK.map(([k,l,c])=>`<button data-act="skin" data-skin="${k}" class="${sk===k?'on':''}"><span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${l}</button>`).join('')}</div>
     <label>Light and dark</label><div class="seg">${[['daynight','Day and night'],['system','Match phone'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-act="theme" data-mode="${k}" class="${tm===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="small muted" style="margin-top:8px">${tm==='daynight'?'Dark from 7 pm to 7 am, light in the day.':tm==='system'?'Follows your phone\'s dark mode setting.':''}</div></div>`+`<h2>Trip</h2><div class="card">
