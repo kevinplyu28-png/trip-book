@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="theme-color" content="#b2302a">
 <script>
 var BAR={classic:['#f6f1e9','#16140f'],sky:['#8FC7E8','#1E4562'],apricot:['#F3E3CE','#241B15'],snow:['#DCE5EC','#1C2836'],sakura:['#F6D8DE','#2A2226'],palace:['#A8322D','#5E1C19']};
 function barColor(){ var r=document.documentElement, k=r.getAttribute('data-skin')||'classic', t=r.getAttribute('data-theme');
   var dark=t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
   var c=(BAR[k]||BAR.sky)[dark?1:0];
-  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.remove();});
-  var m=document.createElement('meta'); m.name='theme-color'; m.content=c; document.head.appendChild(m); }
+  var m=document.getElementById('tcolor');
+  if(!m&&document.readyState==='loading'){ document.write('<meta name="theme-color" id="tcolor" content="'+c+'">'); m=document.getElementById('tcolor'); }
+  if(!m){ m=document.createElement('meta'); m.name='theme-color'; m.id='tcolor'; document.head.appendChild(m); }
+  if(m.getAttribute('content')!==c) m.setAttribute('content',c); }
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){barColor();});
 function themeNow(origin,also){var m='daynight';try{m=localStorage.getItem('tb-theme')||'daynight';}catch(e){}
   var h=new Date().getHours(), r=document.documentElement;
@@ -363,7 +364,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='22';
+const APP_VERSION='23';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
