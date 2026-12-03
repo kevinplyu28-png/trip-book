@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="theme-color" content="#b2302a">
 <script>
 function themeNow(origin,also){var m='daynight';try{m=localStorage.getItem('tb-theme')||'daynight';}catch(e){}
   var h=new Date().getHours(), r=document.documentElement;
@@ -14,11 +15,11 @@ function themeNow(origin,also){var m='daynight';try{m=localStorage.getItem('tb-t
   var vt=document.startViewTransition(apply);
   vt.ready.then(function(){ r.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+R+'px at '+x+'px '+y+'px)']},{duration:650,easing:'cubic-bezier(.645,.045,.355,1)',pseudoElement:'::view-transition-new(root)'}); }).catch(function(){});
   return m;}
-themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
+function skinNow(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(k==='classic') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin',k); var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content',{classic:'#b2302a',sky:'#8FC7E8',apricot:'#F3E3CE'}[k]||'#8FC7E8'); return k;}
+skinNow(); themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b2302a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -99,8 +100,20 @@ textarea{min-height:110px;resize:vertical}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 12px;font-size:14px}
 .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.amount{font-size:30px;font-weight:700;padding:8px 12px;font-variant-numeric:tabular-nums}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input.amount{font-size:30px;font-weight:700;padding:8px 12px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.grid2>*{min-width:0}
+input,select,textarea{min-width:0;max-width:100%}
+input:where(:not([type=checkbox]):not([type=radio])),select,textarea{-webkit-appearance:none;appearance:none;font-size:16px}
+input[type=date],input[type=datetime-local]{display:block;min-height:44px;line-height:1.2;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+input::-webkit-datetime-edit{padding:0}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+#curChips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#curChips .chip{margin:0;padding:9px 0;border-radius:12px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.rate{display:grid;grid-template-columns:44px minmax(0,1fr) 82px;gap:10px;align-items:center;margin-bottom:8px}
+.rate input{text-align:right;font-variant-numeric:tabular-nums}
+.rate span{font-size:12px;color:var(--muted);text-align:right;line-height:1.25}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}
 .photos img,.photos .add{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:var(--soft)}
 .photos .add{border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--muted)}
@@ -268,6 +281,39 @@ a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .todo .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:0 4px}
 a.pill{text-decoration:none}
 html{scroll-behavior:smooth} h2[id]{scroll-margin-top:80px}
+
+/* ---------- themes: Sky and Apricot (Classic is the default above) ---------- */
+:root[data-skin=sky]{--bg:#F7F9FB; --paper:#FFFFFF; --ink:#1F3446; --muted:#5E7387; --line:#DCE8F1; --soft:#E4F1FA; --accent:#C8503C; --accent-ink:#FFFFFF; --hi:#8FC7E8; --band:linear-gradient(180deg,#8FC7E8 0%,#B9DDF1 100%); --bandInk:#14293A; --shadow:0 6px 18px rgba(64,125,170,.10); --sea:#D7ECF8; --land:#FFFFFF; --landLine:#B7D6EA; color-scheme:light;}
+:root[data-skin=sky][data-theme=dark]{--bg:#0E1A24; --paper:#152635; --ink:#E5EFF6; --muted:#93A9BC; --line:#22384B; --soft:#1B3245; --accent:#E06A55; --accent-ink:#FFFFFF; --hi:#8FC7E8; --band:linear-gradient(180deg,#1E4562 0%,#152635 100%); --bandInk:#E5EFF6; --shadow:none; --sea:#13283A; --land:#1D3346; --landLine:#2D4A62; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-skin=sky]:not([data-theme=light]){--bg:#0E1A24; --paper:#152635; --ink:#E5EFF6; --muted:#93A9BC; --line:#22384B; --soft:#1B3245; --accent:#E06A55; --accent-ink:#FFFFFF; --hi:#8FC7E8; --band:linear-gradient(180deg,#1E4562 0%,#152635 100%); --bandInk:#E5EFF6; --shadow:none; --sea:#13283A; --land:#1D3346; --landLine:#2D4A62; color-scheme:dark;}}
+:root[data-skin=apricot]{--bg:#F3E3CE; --paper:#FBF4EA; --ink:#3B2A20; --muted:#7A6453; --line:#E3CDB0; --soft:#EAD6BB; --accent:#687A3A; --accent-ink:#FBF4EA; --hi:#687A3A; --band:#F3E3CE; --bandInk:#3B2A20; --shadow:0 4px 14px rgba(59,42,32,.08); --sea:#EBD9C1; --land:#FBF4EA; --landLine:#D4BC9C; color-scheme:light;}
+:root[data-skin=apricot][data-theme=dark]{--bg:#1D1611; --paper:#2A2019; --ink:#F3E3CE; --muted:#BCA78F; --line:#3E3026; --soft:#352920; --accent:#9DB063; --accent-ink:#1D1611; --hi:#9DB063; --band:#241B15; --bandInk:#F3E3CE; --shadow:none; --sea:#241B15; --land:#33271E; --landLine:#4A3A2D; color-scheme:dark;}
+@media (prefers-color-scheme:dark){:root[data-skin=apricot]:not([data-theme=light]){--bg:#1D1611; --paper:#2A2019; --ink:#F3E3CE; --muted:#BCA78F; --line:#3E3026; --soft:#352920; --accent:#9DB063; --accent-ink:#1D1611; --hi:#9DB063; --band:#241B15; --bandInk:#F3E3CE; --shadow:none; --sea:#241B15; --land:#33271E; --landLine:#4A3A2D; color-scheme:dark;}}
+[data-skin] header{background:var(--band);border-bottom:0;color:var(--bandInk)}
+[data-skin] header p{color:var(--bandInk);opacity:.72}
+[data-skin] h2{text-transform:none;letter-spacing:-.005em;font-size:17px;color:var(--ink);font-weight:700;margin:26px 2px 10px}
+[data-skin] .card{border-radius:18px;border-color:transparent;box-shadow:var(--shadow)}
+[data-skin] .btn{border-radius:14px}
+[data-skin] .focus{border:2px solid var(--hi)}
+[data-skin] .countdown{color:var(--ink)}
+[data-skin] .nexttime{color:var(--ink)}
+[data-skin] nav{border-top:0;box-shadow:0 -6px 20px rgba(0,0,0,.06)}
+[data-skin] nav button.on{color:var(--accent)}
+[data-skin] #tabPill{background:var(--soft)}
+:root[data-skin] .mapcard .sea{fill:var(--sea)}
+:root[data-skin] .mapcard .land{fill:var(--land);stroke:var(--landLine)}
+[data-skin] .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+[data-skin=sky] .focus .live{background:var(--accent)}
+[data-skin=apricot] .card,[data-skin=apricot] .tl,[data-skin=apricot] .todo{border-color:var(--line)}
+[data-skin=apricot] .card{border:1px solid var(--line)}
+[data-skin=apricot] h2{border-bottom:1px solid color-mix(in srgb,var(--accent) 35%,transparent);padding-bottom:6px}
+[data-skin=apricot] nav button span,[data-skin=apricot] .item .ic{filter:none}
+[data-skin=apricot] .nowline{color:var(--accent)}
+.skins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.skins button{border:2px solid var(--line);background:var(--paper);border-radius:14px;padding:8px;text-align:left;font-weight:600;font-size:14px;color:var(--ink)}
+.skins button.on{border-color:var(--accent)}
+.skins .sw{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.skins .sw i{flex:1}
 </style>
 </head>
 <body>
@@ -297,7 +343,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='19';
+const APP_VERSION='20';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -376,7 +422,7 @@ const ZH={
 '🗺 Overview':'🗺 总览','✈️ Bookings':'✈️ 预订','🗓 Daily':'🗓 每日','✅ To-do':'✅ 待办','💡 Tips':'💡 贴士',
 'NOW FOCUS':'当前重点','Next up':'下一项','Next to-do':'下一个待办','List →':'清单 →','TODAY':'今天','Nothing coming up':'暂无安排','Add bookings in the Itinerary tab.':'在"日程"里添加预订。',
 'days':'天','h':'时','m':'分','s':'秒','night':'晚','photos':'照片','spent':'已花','book ahead':'需提前订','to confirm':'待确认','Free day':'自由活动','Nothing booked for this day.':'这天没有预订。',
-'Sleeping tonight':'今晚住','Today':'今天','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
+'Sleeping tonight':'今晚住','Today':'今天','Colour theme':'配色主题','Light and dark':'浅色与深色','Classic':'经典','Sky':'天蓝','Apricot':'奶杏','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
 'Numbers are nights slept in that city. Colours show the day you travel.':'数字是在该城市住的晚数，颜色代表出行的日期。',
 'to and from Melbourne ↓':'往返墨尔本 ↓','China: see close-up':'中国见下图','Japan: see close-up':'日本见下图','Korea: see close-up':'韩国见下图',
 'China close-up':'中国放大图','Japan close-up':'日本放大图','Korea close-up':'韩国放大图','Route map':'路线图',
@@ -1143,8 +1189,8 @@ function vSpend(){
     <div class="small muted" id="expConv" style="margin:4px 2px 8px">&nbsp;</div>
     <div class="chips" id="curChips">${Object.keys(CURS).map(c=>`<button class="chip${c===cur?' on':''}" data-act="cur" data-cur="${c}">${c}</button>`).join('')}</div>
     <div class="chips" style="margin-top:8px">${Object.entries(CATS).map(([k,v])=>`<button class="chip${k===S.spendCat?' on':''}" data-act="cat" data-cat="${k}">${v}</button>`).join('')}</div>
-    <div class="grid2"><div><label>What</label><input id="expNote" placeholder="e.g. ramen at Ichiran"></div>
-    <div><label>Date</label><input id="expDate" type="date" value="${d}"></div></div>
+    <label>What</label><input id="expNote" placeholder="e.g. ramen at Ichiran">
+    <label>Date</label><input id="expDate" type="date" value="${d}">
     ${S.settings.travellers?`<label>Paid by</label><select id="expWho"><option value="">—</option>${S.settings.travellers.split(',').map(s=>s.trim()).filter(Boolean).map(n=>`<option>${esc(n)}</option>`).join('')}</select>`:''}
     <button class="btn primary block" data-act="add-exp">Save</button></div>`;
   const tot=spendTotals(S.expenses);
@@ -1183,7 +1229,10 @@ function vMore(){
   const s=S.settings;
   const bytes=S.photoMeta.reduce((a,p)=>a+p.size,0);
   const tm=(()=>{try{return localStorage.getItem('tb-theme')||'daynight';}catch(e){return 'daynight';}})();
-  return vSyncCard()+`<h2>Appearance</h2><div class="card"><div class="seg">${[['daynight','Day and night'],['system','Match phone'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-act="theme" data-mode="${k}" class="${tm===k?'on':''}">${l}</button>`).join('')}</div>
+  const sk=(()=>{try{return localStorage.getItem('tb-skin')||'sky';}catch(e){return 'sky';}})();
+  const SK=[['classic','Classic',['#f6f1e9','#b2302a','#22201c']],['sky','Sky',['#8FC7E8','#F7F9FB','#C8503C']],['apricot','Apricot',['#F3E3CE','#3B2A20','#687A3A']]];
+  return vSyncCard()+`<h2>Appearance</h2><div class="card"><label style="margin-top:0">Colour theme</label><div class="skins">${SK.map(([k,l,c])=>`<button data-act="skin" data-skin="${k}" class="${sk===k?'on':''}"><span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${l}</button>`).join('')}</div>
+    <label>Light and dark</label><div class="seg">${[['daynight','Day and night'],['system','Match phone'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-act="theme" data-mode="${k}" class="${tm===k?'on':''}">${l}</button>`).join('')}</div>
     <div class="small muted" style="margin-top:8px">${tm==='daynight'?'Dark from 7 pm to 7 am, light in the day.':tm==='system'?'Follows your phone\'s dark mode setting.':''}</div></div>`+`<h2>Trip</h2><div class="card">
     <label>Trip name</label><input data-set="tripName" value="${esc(s.tripName)}">
     <div class="grid2"><div><label>First day</label><input type="date" data-set="start" value="${esc(s.start)}"></div>
@@ -1191,7 +1240,7 @@ function vMore(){
     <div class="small muted">Leave blank to work out from your bookings.</div>
     <label>Travellers (comma separated)</label><input data-set="travellers" value="${esc(s.travellers)}" placeholder="e.g. Alex, Sam"></div>
   <h2>Exchange rates (AUD for 1 unit)</h2><div class="card">
-    ${['CNY','HKD','KRW','JPY'].map(c=>`<div class="row" style="align-items:center;margin-bottom:6px"><b style="width:52px">${c}</b><input data-rate="${c}" inputmode="decimal" value="${s.rates[c]}"><span class="small muted" style="width:120px;text-align:right">${money(100*(c==='KRW'?100:1)*s.rates[c],'AUD')} / ${c==='KRW'?'10,000':'100'}</span></div>`).join('')}
+    ${['CNY','HKD','KRW','JPY'].map(c=>`<div class="rate"><b>${c}</b><input data-rate="${c}" inputmode="decimal" value="${s.rates[c]}"><span>${c==='KRW'?'10,000':'100'} ${c} = ${money(100*(c==='KRW'?100:1)*s.rates[c],'AUD')}</span></div>`).join('')}
     <div class="small muted">${esc(s.ratesNote)}</div></div>
   <h2>After the trip</h2>
   <button class="card" data-act="tab" data-tab="review"><b>📖 Trip review</b><div class="small muted">Every day with its plan, notes, photos and spending.</div></button>
@@ -1469,6 +1518,8 @@ document.addEventListener('click',async ev=>{
     case 'item': itemDetail(id); break;
     case 'taxi': { const it=S.items.find(x=>x.id===id); showTaxi._src=el; if(it) showTaxi(it,el.dataset.kind); break; }
     case 'taxi-close': hideTaxi(); break;
+    case 'skin': { try{localStorage.setItem('tb-skin',el.dataset.skin);}catch(e){} const r=el.getBoundingClientRect(), go=()=>{skinNow(); render();};
+      if(document.startViewTransition&&!calm()){ const vt=document.startViewTransition(go); vt.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`,`circle(${Math.hypot(innerWidth,innerHeight)}px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`]},{duration:600,easing:'cubic-bezier(.645,.045,.355,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); } else go(); break; }
     case 'theme': { try{localStorage.setItem('tb-theme',el.dataset.mode);}catch(e){} const r=el.getBoundingClientRect(); themeNow({x:r.left+r.width/2,y:r.top+r.height/2},render); break; }
     case 'dayroute': { const d=el.dataset.day; openSheet(`<h3>🗺 Day route · ${esc(fmtDay(d))}</h3>`+dayRouteHtml(d,d===todayStr())+`<div class="btns" style="margin-top:14px"><button class="btn" data-act="close">Close</button></div>`); break; }
     case 'edit-item': itemForm(id); break;
