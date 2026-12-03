@@ -226,6 +226,11 @@ dialog.closing::backdrop{animation:fadeOut 190ms ease-in forwards}
 .stat.ok{color:var(--ok)} .stat.warn{color:var(--warn)}
 .focus{border:1.5px solid var(--accent)}
 .nexttime{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:6px}
+.daynav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;margin:0 0 12px}
+.daynav .btn{padding:0;font-size:22px;min-height:44px}.daynav .btn:disabled{opacity:.35}
+.daynav select{min-height:44px;font-weight:600;text-align:center}
+.simbar{display:flex;flex-direction:column;gap:8px;background:var(--soft);border:1.5px dashed var(--accent);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.simbar .btn{align-self:flex-start}
 .btn.taxi{background:#f5c518;color:#111;border-color:#e0b000;font-weight:700}
 a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 .btns.wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -365,7 +370,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='24';
+const APP_VERSION='25';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -444,7 +449,7 @@ const ZH={
 '🗺 Overview':'🗺 总览','✈️ Bookings':'✈️ 预订','🗓 Daily':'🗓 每日','✅ To-do':'✅ 待办','💡 Tips':'💡 贴士',
 'NOW FOCUS':'当前重点','Next up':'下一项','Next to-do':'下一个待办','List →':'清单 →','TODAY':'今天','Nothing coming up':'暂无安排','Add bookings in the Itinerary tab.':'在"日程"里添加预订。',
 'days':'天','h':'时','m':'分','s':'秒','night':'晚','photos':'照片','spent':'已花','book ahead':'需提前订','to confirm':'待确认','Free day':'自由活动','Nothing booked for this day.':'这天没有预订。',
-'Sleeping tonight':'今晚住','Today':'今天','Colour theme':'配色主题','Light and dark':'浅色与深色','Classic':'经典','Sky':'天蓝','Apricot':'奶杏','Snow Alps':'雪山','Sakura':'樱花','Palace':'宫墙','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
+'Sleeping tonight':'今晚住','Today':'今天','Back to real today':'回到真实的今天',"👁 Showing this day as if it's today, at the same clock time. Nothing is changed.":'👁 按"今天"预览这一天（同一时刻），不会改动任何数据。','Colour theme':'配色主题','Light and dark':'浅色与深色','Classic':'经典','Sky':'天蓝','Apricot':'奶杏','Snow Alps':'雪山','Sakura':'樱花','Palace':'宫墙','To-do removed':'已删除待办','Booking risks':'预订风险','⚠️ Risks':'⚠️ 风险',"Today's route":'今天的路线','Day route':'当天路线','🗺 Day route':'🗺 当天路线','🧭 Navigate whole day':'🧭 全天导航','🧭 Next stop in Amap':'🧭 用高德去下一站','Apple Maps':'苹果地图','Start':'出发','Sleep here':'今晚住这里','Appearance':'外观','Day and night':'日夜自动','Match phone':'跟随手机','Light':'浅色','Dark':'深色','Dark from 7 pm to 7 am, light in the day.':'晚上7点到早上7点用深色，白天用浅色。',"Follows your phone's dark mode setting.":'跟随手机的深色模式设置。','No stops with places for this day.':'这天没有带地点的安排。',"Amap can't take a whole day's stops from a link, so go stop by stop: tap any stop above to open it in Amap, then tap 路线.":'高德不能通过链接一次导入全天多个站点，请逐站导航：点上面任一站在高德打开，再点"路线"。','⚠️ Tickets on sale now, book soon':'⚠️ 已开售，尽快订票','⚠️ Japanese New Year: many places close or change hours. Check before you go':'⚠️ 日本新年：很多地方休息或改营业时间，出发前确认','⚠️ New Year rush: reserve seats early':'⚠️ 新年出行高峰：尽早订座','⚠️ Holiday date: these sell out early':'⚠️ 节假日：容易提前订满','⚠️ Monday: many museums and sights close. Check opening days':'⚠️ 周一：很多博物馆和景点闭馆，确认开放日','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
 'Numbers are nights slept in that city. Colours show the day you travel.':'数字是在该城市住的晚数，颜色代表出行的日期。',
 'to and from Melbourne ↓':'往返墨尔本 ↓','China: see close-up':'中国见下图','Japan: see close-up':'日本见下图','Korea: see close-up':'韩国见下图',
 'China close-up':'中国放大图','Japan close-up':'日本放大图','Korea close-up':'韩国放大图','Route map':'路线图',
@@ -514,6 +519,7 @@ const ZH_RULES=[
  [/^Day (\d+) · /,(m,a)=>`第${a}天 · `],
  [/^D(\d+) · /,(m,a)=>`第${a}天 · `],
  [/^Today · /,()=>'今天 · '],
+ [/ \(today\)$/,()=>'（今天）'],
  [/^⚠️ Tickets on sale (.+)$/,(m,a)=>`⚠️ ${a}开售`],
  [/^⚠️ Not booked yet, (\d+) days? to go$/,(m,a)=>`⚠️ 还没订，还有${a}天`],
  [/^(.+) on this phone$/,(m,a)=>`手机时间 ${a}`],
@@ -792,6 +798,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function placePill(){ const pill=$('#tabPill'), b=document.querySelector(`#tabs button[data-tab="${S.tab==='review'?'more':S.tab}"]`); if(!pill||!b) return;
   const w=Math.min(b.offsetWidth-8,72); pill.style.width=w+'px'; pill.style.transform=`translateX(${b.offsetLeft+(b.offsetWidth-w)/2}px)`; }
 addEventListener('resize',placePill);
+function slideView(dir){ const v=$('#view'); v.classList.remove('fromL','fromR'); if(dir) v.classList.add(dir>0?'fromR':'fromL'); animateIn(v); }
 function animateIn(v){
   [...v.querySelectorAll(':scope > .card, :scope > h2, :scope > div > .card')].slice(0,12).forEach((el,i)=>el.style.setProperty('--i',i));
   v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
@@ -871,7 +878,7 @@ function dayStops(d){
   return st;
 }
 function dayRouteHtml(d,live){
-  const days=tripDays(), i=Math.max(0,days.indexOf(d)), col=DAY_COLORS[i%DAY_COLORS.length], st=dayStops(d), now=Date.now(), cn=dayCountry(d)==='CN';
+  const days=tripDays(), i=Math.max(0,days.indexOf(d)), col=DAY_COLORS[i%DAY_COLORS.length], st=dayStops(d), now=viewNow(), cn=dayCountry(d)==='CN';
   if(!st.length) return '<div class="small muted">No stops with places for this day.</div>';
   const pts=[]; for(const x of st){ const r=rawOf(x.it); const m=cityOf(r.type==='hotel'||r.type==='transport'?(r.city||r.title):(x.kind==='arrive'?r.to:(r.from&&x.kind==='go'?r.from:(r.city||r.title)))); if(m){ const ck=AIRPORT_CITY[m.key], ll=CITY[ck]||m.ll, nm=(ck||m.key); const prev=pts.find(q=>q.ll[0]===ll[0]&&q.ll[1]===ll[1]); pts.push({i,key:prev?prev.key:nm,ll}); } }
   const seq=pts.filter((p,k)=>!k||p.key!==pts[k-1].key); let map='';
@@ -895,32 +902,43 @@ function dayRouteHtml(d,live){
   } else h+=`</div>`;
   return h;
 }
+function tzOfDay(d){ const h=sleepingAt(d); if(h) return tzOf(h); const ev=dayEvents(d); if(ev.length) return tzOf(ev[0].it); const c=dayCountry(d); return TZ_DEFAULT[c]??11; }
+function viewNow(){ if(!S.viewDay) return Date.now(); const n=new Date(); return absMs(S.viewDay+'T'+pad(n.getHours())+':'+pad(n.getMinutes()),tzOfDay(S.viewDay))+n.getSeconds()*1000+n.getMilliseconds(); }
 function vToday(){
-  const t=todayStr(), [a,b]=tripRange(), during=t>=a&&t<=b;
-  const d = t<a?a:(t>b?b:t), days=tripDays(), di=days.indexOf(d)+1;
-  let h='';
+  const [a,b]=tripRange(), days=tripDays(); if(S.viewDay&&!days.includes(S.viewDay)) S.viewDay=null;
+  const real=todayStr(), t=S.viewDay||real, during=t>=a&&t<=b;
+  const d = t<a?a:(t>b?b:t);
+  let h=`<div class="daynav"><button class="btn" data-act="vday" data-step="-1" aria-label="Previous day"${days.indexOf(d)<=0?' disabled':''}>‹</button>
+    <select id="vdaySel" aria-label="Pick a day">${days.map((x,i)=>`<option value="${x}"${x===d?' selected':''}>D${i+1} · ${esc(fmtDay(x))}${x===real?' (today)':''}</option>`).join('')}</select>
+    <button class="btn" data-act="vday" data-step="1" aria-label="Next day"${days.indexOf(d)>=days.length-1?' disabled':''}>›</button></div>`;
+  if(S.viewDay) h+=`<div class="simbar"><span>👁 Showing this day as if it's today, at the same clock time. Nothing is changed.</span><button class="btn primary" data-act="vday-reset">Back to real today</button></div>`;
+  if(S.viewDay) return h+vTodayBody(d,true,viewNow());
+  return h+vTodayBody(d,during,Date.now(),t,a,b);
+}
+function vTodayBody(d,during,now,t,a,b){
+  const days=tripDays(), di=days.indexOf(d)+1; let h=''; t=t||d; a=a||d; b=b||d;
   if(t<a) h+=`<div class="card"><div class="big">${daysBetween(t,a)} days to go</div><div class="muted">Showing day 1. Install this app on your home screen before you fly (More → How to install).</div></div>`;
   else if(t>b) h+=`<div class="card"><div class="big">Welcome home</div><div class="muted">Open More → Trip review to relive it and export blog posts.</div></div>`;
-  const ev=dayEvents(d), hotel=sleepingAt(d), c=dayCountry(d), now=Date.now();
+  const ev=dayEvents(d), hotel=sleepingAt(d), c=dayCountry(d), off=now-Date.now();
   h+=`<h2>${during?'Today':'Day 1'} · ${esc(fmtDay(d))} ${flagHtml(c)} <span class="small">${esc(dayCity(d))}</span></h2>`;
   if(di) h+=`<div class="small muted" style="margin:-4px 0 10px">${`Day ${di} of ${days.length}`}</div>`;
   // next stop
-  const nx=upcoming().find(x=>x.label!=='Check out'&&x.it.type!=='note');
+  const nx=upcoming(now).find(x=>x.label!=='Check out'&&x.it.type!=='note');
   if(nx){ const it=nx.it, ty=TYPES[it.type]||TYPES.note, nd=dPart(it.start), tx=taxiTarget(it,'go');
     const m=mapLink(it.addressLocal||(it.type==='flight'||it.type==='train'?it.from:it.address)||it.title,it.country);
     h+=`<div class="focus card"><div class="small"><span class="live"></span> <b>NEXT STOP</b></div>
       <div class="ftitle">${ty.icon} ${esc(it.title)}</div>
       ${it.from&&it.to?`<div class="small">${esc(it.from)} → ${esc(it.to)}</div>`:''}
       <div class="nexttime">${esc(tPart(it.start)||'')}${nd!==d?` <span class="small muted">${esc(fmtDay(nd))}</span>`:''}</div>
-      <div class="tzline">${esc(tzLabel(nx.tz))}${-new Date(nx.t).getTimezoneOffset()/60!==nx.tz?` · <span>${esc(new Date(nx.t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hour12:false}))} on this phone</span>`:''}</div>
-      <div class="countdown" id="countdown" data-t="${nx.t}"></div>
+      <div class="tzline">${esc(tzLabel(nx.tz))}${!S.viewDay&&-new Date(nx.t).getTimezoneOffset()/60!==nx.tz?` · <span>${esc(new Date(nx.t).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hour12:false}))} on this phone</span>`:''}</div>
+      <div class="countdown" id="countdown" data-t="${nx.t}" data-off="${off}"></div>
       ${it.needsBooking?'<div style="margin-top:6px"><i class="pill need">book ahead</i></div>':''}
       <div class="btns wrap">${tx?`<button class="btn taxi" data-act="taxi" data-id="${it.id}" data-kind="go">🚕 Taxi card</button>`:''}
         <a class="btn" href="${m.href}" target="_blank" rel="noopener">📍 ${m.label}</a>
         <button class="btn" data-act="item" data-id="${it.id}">Details</button></div>
       ${!tx&&(it.type==='hotel'||it.type==='activity'||it.type==='food')?'<div class="small muted" style="margin-top:8px">No address yet, so no taxi card. Add it in Edit.</div>':''}</div>`;
   }
-  h+=`<h2>${during?"Today's route":'Day route'}</h2><div class="card">${dayRouteHtml(d,during&&d===t)}</div>`;
+  h+=`<h2>${during?"Today's route":'Day route'}</h2><div class="card">${dayRouteHtml(d,during&&(d===t||!!S.viewDay))}</div>`;
   // timeline with a now marker
   h+=`<h2>${during?'Rest of today':'Day 1'}</h2>`;
   if(!ev.length) h+=`<div class="card muted">Nothing booked for this day.</div>`;
@@ -995,8 +1013,8 @@ function dayNavLink(d){
   return `<a class="pill" href="https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${de}${w?`&waypoints=${w}`:''}&travelmode=transit" target="_blank" rel="noopener">🧭 Whole day in Maps</a>`;
 }
 
-function upcoming(){
-  const now=Date.now(), list=[];
+function upcoming(now=Date.now()){
+  const list=[];
   for(const it of S.items){ if(!it.start) continue; const tz=tzOf(it);
     const t=absMs(it.start.length>10?it.start:it.start+'T'+(it.type==='hotel'?'15:00':'00:00'),tz);
     list.push({it,t,tz,label:it.type==='hotel'?'Check in':'Departs'});
@@ -1167,7 +1185,7 @@ function foldRow(row,dir){ return new Promise(res=>{ if(!row||calm()||!row.anima
   document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
 })();
 function tickCountdown(){
-  const el=$('#countdown'); if(!el) return; let s=Math.max(0,Math.floor((Number(el.dataset.t)-Date.now())/1000)); const left=s;
+  const el=$('#countdown'); if(!el) return; let s=Math.max(0,Math.floor((Number(el.dataset.t)-Date.now()-Number(el.dataset.off||0))/1000)); const left=s;
   const d=Math.floor(s/86400); s%=86400; const hh=Math.floor(s/3600); s%=3600; const mm=Math.floor(s/60), ss=s%60;
   const groups=[String(d),pad(hh),pad(mm),pad(ss)], sig=groups.map(g=>g.length).join();
   if(el.dataset.sig!==sig){ el.dataset.sig=sig; const col='<span class="roll">'+[0,1,2,3,4,5,6,7,8,9].map(n=>`<i>${n}</i>`).join('')+'</span>';
@@ -1540,6 +1558,8 @@ document.addEventListener('click',async ev=>{
     case 'item': itemDetail(id); break;
     case 'taxi': { const it=S.items.find(x=>x.id===id); showTaxi._src=el; if(it) showTaxi(it,el.dataset.kind); break; }
     case 'taxi-close': hideTaxi(); break;
+    case 'vday': { const days=tripDays(), real=todayStr(), cur=S.viewDay||(days.includes(real)?real:(real<days[0]?days[0]:days[days.length-1])); const i=days.indexOf(cur)+Number(el.dataset.step); if(i<0||i>=days.length) break; S.viewDay=days[i]===real?null:days[i]; render(); slideView(Number(el.dataset.step)); break; }
+    case 'vday-reset': S.viewDay=null; render(); slideView(0); break;
     case 'skin': { try{localStorage.setItem('tb-skin',el.dataset.skin);}catch(e){} const r=el.getBoundingClientRect(), go=()=>{skinNow(); render();};
       if(document.startViewTransition&&!calm()){ const vt=document.startViewTransition(go); vt.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`,`circle(${Math.hypot(innerWidth,innerHeight)}px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`]},{duration:600,easing:'cubic-bezier(.645,.045,.355,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{}); } else go(); break; }
     case 'theme': { try{localStorage.setItem('tb-theme',el.dataset.mode);}catch(e){} const r=el.getBoundingClientRect(); themeNow({x:r.left+r.width/2,y:r.top+r.height/2},render); break; }
@@ -1598,6 +1618,7 @@ document.addEventListener('input',ev=>{
   if(t.dataset.rate){const v=parseFloat(t.value);if(v>0){S.settings.rates[t.dataset.rate]=v;S.settings.ratesNote='Rates set by you on '+new Date().toLocaleDateString('en-AU')+'.';saveSettings();}}
 });
 document.addEventListener('change',async ev=>{
+  if(ev.target.id==='vdaySel'){ const v=ev.target.value, old=S.viewDay||todayStr(); S.viewDay=v===todayStr()?null:v; render(); slideView(v>old?1:-1); return; }
   if(ev.target.dataset.todo){const t=await getTodos();const x=t.list.find(y=>y.id===ev.target.dataset.todo);if(x){x.done=ev.target.checked;await dbPut('meta',t);
     const row=ev.target.closest('.tdw'); if(row&&!calm()){ await new Promise(r=>setTimeout(r,380)); await foldRow(row); } hydrateHome();
     const nr=document.querySelector(`.tdw[data-row="${x.id}"]`); if(nr&&!calm()) nr.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.23,1,.32,1)'});}return;}

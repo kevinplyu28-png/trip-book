@@ -1,5 +1,5 @@
 // Trip Book service worker: cache-first so the app opens with no internet.
-const CACHE = 'tripbook-v24';
+const CACHE = 'tripbook-v25';
 const ASSETS = ['./', './index.html', './manifest.webmanifest','./manifest-classic.webmanifest','./manifest-sky.webmanifest','./manifest-apricot.webmanifest','./manifest-snow.webmanifest','./manifest-sakura.webmanifest','./manifest-palace.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
