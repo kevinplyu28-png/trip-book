@@ -139,6 +139,22 @@ dialog.closing::backdrop{animation:fadeOut 190ms ease-in forwards}
 .stat{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--soft)}
 .stat.ok{color:var(--ok)} .stat.warn{color:var(--warn)}
 .focus{border:1.5px solid var(--accent)}
+.nexttime{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:6px}
+.btn.taxi{background:#f5c518;color:#111;border-color:#e0b000;font-weight:700}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btns.wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card.item.past{opacity:.45}
+.nowline{display:flex;align-items:center;gap:8px;margin:2px 0 10px;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.06em}
+.nowline:after{content:"";flex:1;height:2px;background:var(--accent);border-radius:2px}
+.hotelcard .local{font-size:20px;margin:4px 0}
+#taxi{position:fixed;inset:0;z-index:60;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));overflow:auto}
+#taxi[hidden]{display:none}
+#taxi .say{font-size:24px;font-weight:600;color:#444}
+#taxi .dest{font-size:clamp(34px,11vw,64px);font-weight:800;line-height:1.18;word-break:break-word}
+#taxi .en{font-size:17px;color:#555}
+#taxi .tphone{font-size:22px;color:#111}
+#taxi .tclose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;border:0;background:#eee;color:#111;border-radius:99px;width:40px;height:40px;font-size:22px}
+#taxi .hint{font-size:13px;color:#888;margin-top:8px}
 .focus .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25}}
 .ftitle{font-size:22px;font-weight:700;margin:4px 0 2px}
@@ -181,12 +197,14 @@ html{scroll-behavior:smooth} h2[id]{scroll-margin-top:80px}
 <main id="view"></main>
 <nav id="tabs">
   <button data-tab="home"><span>🧭</span>Trip</button>
+  <button data-tab="today"><span>📍</span>Today</button>
   <button data-tab="plan"><span>🗓</span>Itinerary</button>
   <button data-tab="spend"><span>¥</span>Spend</button>
   <button data-tab="journal"><span>📷</span>Journal</button>
   <button data-tab="more"><span>⋯</span>More</button>
 </nav>
 <dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<div id="taxi" hidden data-act="taxi-close"></div>
 <input type="file" id="filePick" accept="image/*" multiple hidden>
 <input type="file" id="backupPick" accept=".zip,application/zip" hidden>
 <input type="file" id="bookPick" accept=".json,application/json" hidden>
@@ -201,7 +219,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='15';
+const APP_VERSION='16';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -280,7 +298,7 @@ const ZH={
 '🗺 Overview':'🗺 总览','✈️ Bookings':'✈️ 预订','🗓 Daily':'🗓 每日','✅ To-do':'✅ 待办','💡 Tips':'💡 贴士',
 'NOW FOCUS':'当前重点','Next up':'下一项','Next to-do':'下一个待办','List →':'清单 →','TODAY':'今天','Nothing coming up':'暂无安排','Add bookings in the Itinerary tab.':'在"日程"里添加预订。',
 'days':'天','h':'时','m':'分','s':'秒','night':'晚','photos':'照片','spent':'已花','book ahead':'需提前订','to confirm':'待确认','Free day':'自由活动','Nothing booked for this day.':'这天没有预订。',
-'Sleeping tonight':'今晚住','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
+'Sleeping tonight':'今晚住','Today':'今天','Day 1':'第1天','📞 Call':'📞 打电话','NEXT STOP':'下一站','🚕 Taxi card':'🚕 打车卡','🚕 Taxi back here':'🚕 打车回这里','Rest of today':'今天的安排','NOW':'现在','No address yet, so no taxi card. Add it in Edit.':'还没有地址，无法生成打车卡。点编辑添加。','Tap anywhere to close':'点任意处关闭','Nothing else booked today.':'今天没有别的安排了。','All done for today.':'今天的安排都完成了。','Spent this day':'当天花费','No notes.':'没有笔记。','No spending yet':'还没有花费','No bookings yet.':'还没有预订。',
 'Numbers are nights slept in that city. Colours show the day you travel.':'数字是在该城市住的晚数，颜色代表出行的日期。',
 'to and from Melbourne ↓':'往返墨尔本 ↓','China: see close-up':'中国见下图','Japan: see close-up':'日本见下图','Korea: see close-up':'韩国见下图',
 'China close-up':'中国放大图','Japan close-up':'日本放大图','Korea close-up':'韩国放大图','Route map':'路线图',
@@ -350,6 +368,10 @@ const ZH_RULES=[
  [/^Day (\d+) · /,(m,a)=>`第${a}天 · `],
  [/^D(\d+) · /,(m,a)=>`第${a}天 · `],
  [/^Today · /,()=>'今天 · '],
+ [/^Day (\d+) of (\d+)$/,(m,a,b)=>`第${a}天 / 共${b}天`],
+ [/^in (\d+) h (\d+) min$/,(m,a,b)=>`还有${a}小时${b}分`],
+ [/^in (\d+) min$/,(m,a)=>`还有${a}分钟`],
+ [/^in (\d+) days?$/,(m,a)=>`还有${a}天`],
  [/(^|🏨 |🚗 |✈️ |🚄 )Check in · /,(m,a)=>`${a}入住 · `],
  [/(^|🏨 |🚗 |✈️ |🚄 )Check out · /,(m,a)=>`${a}退房 · `],
  [/(^|🚗 )Return · /,(m,a)=>`${a}还车 · `],
@@ -620,29 +642,78 @@ async function hydratePhotos(root){
   }
 }
 
+const TAXI_SAY={CN:'师傅，请带我们去这里',HK:'唔該，帶我哋去呢度',KR:'이 주소로 가 주세요',JP:'ここまでお願いします'};
+function rawOf(it){ return (S.raw||[]).find(x=>x.id===it.id)||it; }
+function taxiTarget(it,kind){
+  const r=rawOf(it), z=r.zh||{}, han=['CN','HK','JP'].includes(it.country);
+  if((it.type==='flight'||it.type==='train')&&kind!=='arrive') return r.from?{name:r.from,local:han&&z.from||'',it}:null;
+  if(it.type==='flight'||it.type==='train'||it.type==='transport') return r.to?{name:r.to,local:han&&z.to||'',it}:null;
+  if(r.addressLocal||r.address) return {name:r.title,local:r.addressLocal||'',addr:r.address||'',it};
+  if(it.type==='hotel'||it.type==='note') return null;
+  return {name:r.title,local:han&&z.title||'',it};
+}
+function showTaxi(it,kind){
+  const t=taxiTarget(it,kind); if(!t) return;
+  const say=TAXI_SAY[it.country]||'';
+  const el=$('#taxi');
+  el.innerHTML=`<button class="tclose" data-act="taxi-close" aria-label="Close">×</button>
+    ${say?`<div class="say notr">${esc(say)}</div>`:''}
+    <div class="dest notr">${esc(t.local||t.name)}</div>
+    ${t.local&&t.local!==t.name?`<div class="en notr">${esc(t.name)}</div>`:''}
+    ${t.addr?`<div class="en notr">${esc(t.addr)}</div>`:''}
+    ${it.phone&&it.type==='hotel'?`<a class="tphone" href="tel:${esc(it.phone)}">📞 ${esc(it.phone)}</a>`:''}
+    <div class="hint">Tap anywhere to close</div>`;
+  i18n(el); el.hidden=false;
+  try{ navigator.wakeLock?.request('screen').then(l=>{showTaxi._lock=l;}).catch(()=>{}); }catch(e){}
+}
+function hideTaxi(){ $('#taxi').hidden=true; try{showTaxi._lock?.release();}catch(e){} showTaxi._lock=null; }
+function evMs(e,d){ const tm=e.kind==='out'?tPart(e.it.end):e.time; return tm?absMs(d+'T'+tm,tzOf(e.it)):NaN; }
+function inText(ms){ const m=Math.max(0,Math.round(ms/60000)); if(m>=2880) return `in ${Math.round(m/1440)} days`; if(m>=60) return `in ${Math.floor(m/60)} h ${m%60} min`; return `in ${m} min`; }
 function vToday(){
-  const t=todayStr(), [a,b]=tripRange();
-  const d = t<a?a:(t>b?b:t);
+  const t=todayStr(), [a,b]=tripRange(), during=t>=a&&t<=b;
+  const d = t<a?a:(t>b?b:t), days=tripDays(), di=days.indexOf(d)+1;
   let h='';
   if(t<a) h+=`<div class="card"><div class="big">${daysBetween(t,a)} days to go</div><div class="muted">Showing day 1. Install this app on your home screen before you fly (More → How to install).</div></div>`;
   else if(t>b) h+=`<div class="card"><div class="big">Welcome home</div><div class="muted">Open More → Trip review to relive it and export blog posts.</div></div>`;
-  const ev=dayEvents(d), hotel=sleepingAt(d), c=dayCountry(d);
-  h+=`<h2>${t>=a&&t<=b?'Today':'Day 1'} · ${esc(fmtDay(d))} ${flagHtml(c)}</h2>`;
-  h+=ev.length?ev.map(itemCard).join(''):`<div class="card muted">Nothing booked for this day.</div>`;
-  if(hotel){
-    h+=`<h2>Sleeping tonight</h2><button class="card" data-act="item" data-id="${hotel.id}">
-      <b>${esc(hotel.title)}</b>
+  const ev=dayEvents(d), hotel=sleepingAt(d), c=dayCountry(d), now=Date.now();
+  h+=`<h2>${during?'Today':'Day 1'} · ${esc(fmtDay(d))} ${flagHtml(c)} <span class="small">${esc(dayCity(d))}</span></h2>`;
+  if(di) h+=`<div class="small muted" style="margin:-4px 0 10px">${`Day ${di} of ${days.length}`}</div>`;
+  // next stop
+  const nx=upcoming().find(x=>x.label!=='Check out'&&x.it.type!=='note');
+  if(nx){ const it=nx.it, ty=TYPES[it.type]||TYPES.note, nd=dPart(it.start), tx=taxiTarget(it,'go');
+    const m=mapLink(it.addressLocal||(it.type==='flight'||it.type==='train'?it.from:it.address)||it.title,it.country);
+    h+=`<div class="focus card"><div class="small"><span class="live"></span> <b>NEXT STOP</b></div>
+      <div class="ftitle">${ty.icon} ${esc(it.title)}</div>
+      ${it.from&&it.to?`<div class="small">${esc(it.from)} → ${esc(it.to)}</div>`:''}
+      <div class="nexttime">${esc(tPart(it.start)||'')}${nd!==d?` <span class="small muted">${esc(fmtDay(nd))}</span>`:''}</div>
+      <div class="small muted" id="nextIn" data-t="${nx.t}">${esc(inText(nx.t-now))}</div>
+      ${it.needsBooking?'<div style="margin-top:6px"><i class="pill need">book ahead</i></div>':''}
+      <div class="btns wrap">${tx?`<button class="btn taxi" data-act="taxi" data-id="${it.id}" data-kind="go">🚕 Taxi card</button>`:''}
+        <a class="btn" href="${m.href}" target="_blank" rel="noopener">📍 ${m.label}</a>
+        <button class="btn" data-act="item" data-id="${it.id}">Details</button></div>
+      ${!tx&&(it.type==='hotel'||it.type==='activity'||it.type==='food')?'<div class="small muted" style="margin-top:8px">No address yet, so no taxi card. Add it in Edit.</div>':''}</div>`;
+  }
+  // timeline with a now marker
+  h+=`<h2>${during?'Rest of today':'Day 1'}</h2>`;
+  if(!ev.length) h+=`<div class="card muted">Nothing booked for this day.</div>`;
+  else { let marked=!during||d!==t;
+    ev.forEach(e=>{ const ms=evMs(e,d), past=during&&d===t&&e.kind!=='stay'&&ms<now;
+      if(!marked&&!past&&e.kind!=='stay'){ h+=`<div class="nowline">NOW</div>`; marked=true; }
+      h+=itemCard(e).replace('class="card item','class="card item'+(past?' past':'')); });
+    if(!marked) h+=`<div class="nowline">NOW</div><div class="small muted" style="margin:-4px 0 8px">All done for today.</div>`;
+  }
+  if(hotel){ const hx=taxiTarget(hotel,'in');
+    h+=`<h2>Sleeping tonight</h2><div class="card hotelcard"><b>${esc(hotel.title)}</b>
       ${hotel.addressLocal?`<div class="local">${esc(hotel.addressLocal)}</div>`:''}
       ${hotel.address?`<div class="small muted">${esc(hotel.address)}</div>`:''}
-      <div class="small muted">Tap to show full screen for a taxi driver</div></button>`;
+      <div class="btns wrap">${hx?`<button class="btn taxi" data-act="taxi" data-id="${hotel.id}" data-kind="in">🚕 Taxi back here</button>`:''}${hotel.phone?`<a class="btn" href="tel:${esc(hotel.phone)}">📞 Call</a>`:''}<button class="btn" data-act="item" data-id="${hotel.id}">Details</button></div></div>`;
   }
-  const next=S.items.filter(it=>it.start&&dPart(it.start)>d&&it.type!=='note').sort((x,y)=>x.start.localeCompare(y.start))[0];
-  if(next) h+=`<h2>Next up</h2>`+itemCard({it:next,kind:'go',time:fmtDay(dPart(next.start)).split(' ').slice(1).join(' ')});
   const spent=S.expenses.filter(e=>e.date===d);
   h+=`<h2>Spent this day</h2><div class="card"><div class="row"><div class="grow"><div class="big">${money(spent.reduce((s,e)=>s+expAUD(e),0),'AUD')}</div><div class="small muted">${spent.length} item${spent.length===1?'':'s'}</div></div>
       <button class="btn primary" data-act="tab" data-tab="spend">+ Add</button></div></div>`;
   return h;
 }
+setInterval(()=>{ const el=$('#nextIn'); if(el){ const v=tr(inText(Number(el.dataset.t)-Date.now())); if(el.textContent!==v) el.textContent=v; } },30000);
 
 /* ---------- handbook home (focus card, route map, bookings, daily, todos, tips) ---------- */
 const TZ_DEFAULT = {CN:8, HK:8, KR:9, JP:9, AU:11};
@@ -1210,6 +1281,8 @@ document.addEventListener('click',async ev=>{
   switch(act){
     case 'tab': S.tab=el.dataset.tab; closeSheet(); render(); break;
     case 'item': itemDetail(id); break;
+    case 'taxi': { const it=S.items.find(x=>x.id===id); if(it) showTaxi(it,el.dataset.kind); break; }
+    case 'taxi-close': hideTaxi(); break;
     case 'edit-item': itemForm(id); break;
     case 'new-item': itemForm(null); break;
     case 'del-item': if(confirm('Delete this booking?')){await dbDel('items',id);await loadAll();closeSheet();render();} break;
@@ -1274,6 +1347,7 @@ if(ev.target.dataset.set||ev.target.dataset.rate) render();});
   $('#langBtn').addEventListener('click',()=>{ try{localStorage.setItem('tb-lang',LANG==='zh'?'en':'zh');}catch(e){} LANG=LANG==='zh'?'en':'zh'; location.reload(); });
   i18n($('#tabs'));
   db=await openDB(); await syncCfg(); await loadAll();
+  { const [a,b]=tripRange(), t=todayStr(); if(t>=a&&t<=b) S.tab='today'; }
   render(); if(syncOn()) syncSoon(800);
   if('serviceWorker' in navigator){
     const had=!!navigator.serviceWorker.controller; let reloaded=false;
