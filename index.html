@@ -297,7 +297,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='18';
+const APP_VERSION='19';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
@@ -528,15 +528,21 @@ async function syncNow(manual){
   SY.busy=true; SY.err=''; syncPaint(); let changed=false;
   try{
     const base=c.url.replace(/\/+$/,'')+'/rest/v1/trip_docs';
-    // push
-    const out=(c.outbox||[]).slice();
-    if(out.length){
-      const rows=out.map(o=>({trip:c.trip,kind:o.kind,id:o.id,data:o.data,deleted:o.deleted}));
-      const r=await fetch(base+'?on_conflict=trip,kind,id',{method:'POST',headers:syncHeaders(c,{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)});
-      if(!r.ok) throw new Error('Upload '+r.status+' '+(await r.text()).slice(0,140));
-      const sent=new Set(out.map(o=>o.kind+'|'+o.id+'|'+(o.data&&o.data._u)));
-      c.outbox=(c.outbox||[]).filter(o=>!sent.has(o.kind+'|'+o.id+'|'+(o.data&&o.data._u))); await syncSave();
-    }
+    // push: one row per document (the server rejects a batch that names the same row twice), in chunks
+    const latest=new Map(); for(const o of (c.outbox||[])){ const k=o.kind+'|'+o.id; const p=latest.get(k); if(!p||((o.data&&o.data._u)||0)>=((p.data&&p.data._u)||0)) latest.set(k,o); }
+    if(latest.size!==(c.outbox||[]).length){ c.outbox=[...latest.values()]; await syncSave(); }
+    const out=c.outbox.slice(); let skipped=0;
+    const post=rows=>fetch(base+'?on_conflict=trip,kind,id',{method:'POST',headers:syncHeaders(c,{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows.map(o=>({trip:c.trip,kind:o.kind,id:o.id,data:o.data,deleted:o.deleted})))});
+    const done=new Set();
+    for(let i=0;i<out.length;i+=200){ const part=out.slice(i,i+200); let r=await post(part);
+      if(!r.ok&&r.status!==401&&r.status!==403&&r.status!==404&&r.status<500||(!r.ok&&r.status>=500&&part.length>1)){
+        // find the row the server refuses, send the rest, and set that one aside
+        for(const o of part){ const r1=await post([o]); if(r1.ok) done.add(o); else if(r1.status>=400&&r1.status<500&&r1.status!==401&&r1.status!==403&&r1.status!==404){ done.add(o); skipped++; console.warn('sync: row refused',o.kind,o.id,r1.status,await r1.text()); } else throw new Error('Upload '+r1.status+' '+(await r1.text()).slice(0,140)); }
+      } else if(!r.ok) throw new Error('Upload '+r.status+' '+(await r.text()).slice(0,140));
+      else part.forEach(o=>done.add(o)); }
+    if(out.length){ const sent=new Set([...done].map(o=>o.kind+'|'+o.id+'|'+(o.data&&o.data._u)));
+      c.outbox=(c.outbox||[]).filter(o=>!sent.has(o.kind+'|'+o.id+'|'+(o.data&&o.data._u))); await syncSave(); }
+    if(skipped) SY.note=`${skipped} change${skipped>1?'s were':' was'} refused by the server and skipped`;
     // pull (small overlap so nothing is missed; applying twice is harmless)
     let since=c.lastPull?new Date(new Date(c.lastPull).getTime()-10000).toISOString():'1970-01-01T00:00:00Z';
     for(let page=0;page<20;page++){
@@ -549,7 +555,7 @@ async function syncNow(manual){
     }
     c.lastSync=Date.now(); await syncSave(); SY.status='ok';
     if(manual) toast(changed?'Synced, updates received':'Synced');
-  }catch(e){ SY.status='error'; SY.err=String(e.message||e); if(manual) toast('Sync failed: '+SY.err); }
+  }catch(e){ SY.status='error'; let m=String(e.message||e); if(e instanceof TypeError||/fetch|network|load failed/i.test(m)) m='Could not reach the sync server. Check your internet connection (in mainland China, use roaming data).'; SY.err=m; console.warn('sync failed',e); if(manual) toast('Sync failed: '+SY.err); }
   SY.busy=false;
   if(changed){ await loadAll(); render(); } else syncPaint();
 }
@@ -563,7 +569,7 @@ async function syncApply(row){
     // the same to-do created on both phones: keep the one with the smaller id everywhere
     const byText=new Map(), drop=[];
     for(const x of t.list){ const k=(x.text||'').trim(); const o=byText.get(k); if(!o){byText.set(k,x);continue;} const [keep,lose]=o.id<x.id?[o,x]:[x,o]; keep.done=keep.done||lose.done; byText.set(k,keep); drop.push(lose.id); }
-    if(drop.length){ t.list=t.list.filter(x=>!drop.includes(x.id)); const c=SY.cfg; if(c){ for(const id of drop) c.outbox.push({kind:'todo',id,data:{_u:Date.now()},deleted:true}); await syncSave(); syncSoon(); } }
+    if(drop.length){ t.list=t.list.filter(x=>!drop.includes(x.id)); const c=SY.cfg; if(c){ for(const id of drop){ c.outbox=(c.outbox||[]).filter(q=>!(q.kind==='todo'&&q.id===id)); c.outbox.push({kind:'todo',id,data:{_u:Date.now()},deleted:true}); } await syncSave(); syncSoon(); } }
     await _put('meta',t); return true;
   }
   const s=row.kind==='item'?'items':row.kind==='expense'?'expenses':null; if(!s) return false;
@@ -1446,7 +1452,7 @@ async function mergeBookings(data,manual){
   if(Array.isArray(data.todosRemove)&&data.todosRemove.length){const t=await getTodos(); const n0=t.list.length; t.list=t.list.filter(y=>!data.todosRemove.includes(y.id)); if(t.list.length!==n0) await dbPut('meta',t);}
   if(Array.isArray(data.todos)&&data.todos.length){const t=await getTodos(); let n=0;
     for(const x of data.todos){const text=typeof x==='string'?x:x.text, tid=x.id||null; if(!text) continue;
-      const ex=t.list.find(y=>(tid&&y.id===tid)||y.text===text); if(ex){ if(x.zh&&ex.zh!==x.zh){ex.zh=x.zh;n++;} continue; }
+      const ex=t.list.find(y=>(tid&&y.id===tid)||y.text===text); if(ex){ if(tid&&ex.id===tid&&ex.text!==text){ex.text=text;n++;} if(x.zh&&ex.zh!==x.zh){ex.zh=x.zh;n++;} continue; }
       t.list.push({id:tid||uid(),text,zh:x.zh||undefined,done:false}); n++;}
     if(n) await dbPut('meta',t);}
   if(data.trip){for(const k of ['tripName','start','end','travellers']) if(data.trip[k]&&!S.settings[k]) S.settings[k]=data.trip[k]; await saveSettings();}
