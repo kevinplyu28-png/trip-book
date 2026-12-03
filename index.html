@@ -23,7 +23,7 @@ function themeNow(origin,also){var m='daynight';try{m=localStorage.getItem('tb-t
   var vt=document.startViewTransition(apply);
   vt.ready.then(function(){ r.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+R+'px at '+x+'px '+y+'px)']},{duration:650,easing:'cubic-bezier(.645,.045,.355,1)',pseudoElement:'::view-transition-new(root)'}); }).catch(function(){});
   return m;}
-function skinNow(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(k==='classic') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin',k); barColor(); return k;}
+function skinNow(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(k==='classic') document.documentElement.removeAttribute('data-skin'); else document.documentElement.setAttribute('data-skin',k); barColor(); var ml=document.getElementById('mlink'); if(ml&&ml.getAttribute('href')!=='manifest-'+k+'.webmanifest') ml.setAttribute('href','manifest-'+k+'.webmanifest'); return k;}
 skinNow(); themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
 </script>
 <meta charset="utf-8">
@@ -32,7 +32,8 @@ skinNow(); themeNow(); themeNow._ready=true; setInterval(themeNow,60000);
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Trip">
-<link rel="manifest" href="manifest.webmanifest?v=22">
+<script>(function(){var k='sky';try{k=localStorage.getItem('tb-skin')||'sky';}catch(e){} if(!/^(classic|sky|apricot|snow|sakura|palace)$/.test(k)) k='sky'; document.write('<link rel="manifest" id="mlink" href="manifest-'+k+'.webmanifest">');})();</script>
+<noscript><link rel="manifest" href="manifest.webmanifest"></noscript>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Trip Book</title>
@@ -364,7 +365,7 @@ const COUNTRIES = {
 const CURS = {
   AUD:{sym:'A$',dp:2}, CNY:{sym:'CN¥',dp:2}, HKD:{sym:'HK$',dp:2}, KRW:{sym:'₩',dp:0}, JPY:{sym:'JP¥',dp:0}
 };
-const APP_VERSION='23';
+const APP_VERSION='24';
 const TYPES = {
   flight:{icon:'✈️',name:'Flight'}, train:{icon:'🚄',name:'Train'}, hotel:{icon:'🏨',name:'Stay'},
   transport:{icon:'🚌',name:'Transfer'}, car:{icon:'🚗',name:'Car hire'}, activity:{icon:'🎟',name:'Activity'}, food:{icon:'🍜',name:'Meal'}, note:{icon:'📝',name:'Note'}
