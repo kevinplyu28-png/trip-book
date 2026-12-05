@@ -1,6 +1,6 @@
 // Trip Book service worker: cache-first so the app opens with no internet.
-const CACHE = 'tripbook-v28';
-const ASSETS = ['./', './index.html', './manifest.webmanifest?v=28', './icon-180.png?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './icon-maskable-512.png'];
+const CACHE = 'tripbook-v29';
+const ASSETS = ['./', './index.html', './manifest.webmanifest?v=29', './tb-icon-180.png', './tb-icon-192.png', './tb-icon-512.png', './tb-icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
